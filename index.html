@@ -255,6 +255,7 @@ button.pri:active{transform:translateY(5px);box-shadow:0 1px 0 #9e0b55,0 3px 8px
 .lv{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;color:#1d0840;background:linear-gradient(180deg,#fff,var(--lc) 60%);box-shadow:0 2px 0 rgba(0,0,0,.35),0 0 10px var(--lc);text-shadow:none;letter-spacing:.02em}
 .card h2 .lv{font-size:13px;vertical-align:middle}
 
+#trv{min-width:2.2em;text-align:center;color:#ffd23f;font-size:17px}#trk{color:var(--mut);font-size:12px}
 </style>
 </head>
 <body data-view="home">
@@ -324,6 +325,7 @@ button.pri:active{transform:translateY(5px);box-shadow:0 1px 0 #9e0b55,0 3px 8px
     <div class="grp"><select id="sheetsel" aria-label="畫面"><option value="sheet">樂譜（翻頁）</option><option value="both">樂譜＋落下音符</option><option value="fall">落下音符</option></select></div>
     <div class="grp"><select id="kbsel" aria-label="鍵盤範圍"><option value="auto">鍵盤：自動</option><option value="61">鍵盤：61 鍵</option><option value="88">鍵盤：88 鍵</option></select></div>
     <div class="grp"><select id="labels" aria-label="音名顯示"><option value="name">音名 C D E</option><option value="sol">唱名 Do Re Mi</option><option value="jian">簡譜 1 2 3</option><option value="none">不顯示</option></select></div>
+    <div class="grp">移調<button id="trdn" aria-label="降半音">－</button><b id="trv">0</b><button id="trup" aria-label="升半音">＋</button><button id="trc">移到 C 大調</button><span id="trk"></span></div>
     <div class="grp">段落循環<button id="la">A</button><button id="lb">B</button><button id="lc">清除</button></div>
     <label class="chk"><input id="mout" type="checkbox">示範音由電子琴發出</label>
   </div>
@@ -619,7 +621,12 @@ const pressed=new Map(),flash={},autoOn={};
 const handsBoth=()=>hand==='both'||hand==='duo';
 const practiced=n=>mode!=='demo'&&(handsBoth()||n.hand===hand);
 
-function loadNotes(list,meta){META=meta||null;
+let ORIG=[],TR=0;
+const KEYN=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+function detectKey(list){const P=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],h=new Array(12).fill(0);for(const n of list)h[n.midi%12]+=n.dur;let best=0,bs=-1e9;for(let k=0;k<12;k++){let sc=0;for(let i=0;i<12;i++)sc+=h[(i+k)%12]*P[i];if(sc>bs){bs=sc;best=k}}return best}
+function trLabel(){const k0=detectKey(ORIG),k1=((k0+TR)%12+12)%12;$('trv').textContent=(TR>0?'+':'')+TR;$('trk').textContent=KEYN[k0]+' 大調 → '+KEYN[k1]+' 大調'}
+function setTR(v){TR=Math.max(-12,Math.min(12,v));DB.settings.tr=DB.settings.tr||{};if(ctxL)DB.settings.tr[ctxL.key]=TR;save();const keep=time;loadNotes(ORIG,META,true);resetStats();seek(Math.max(0,keep),0);trLabel()}
+function loadNotes(list,meta,keepTR){META=meta||null;ORIG=list.map(n=>({midi:n.midi,start:n.start,dur:n.dur,hand:n.hand,beats:n.beats}));if(!keepTR)TR=(DB.settings.tr&&ctxL&&DB.settings.tr[ctxL.key])||0;list=ORIG.map(n=>({...n,midi:Math.max(21,Math.min(108,n.midi+TR))}));if(meta&&TR)META={...meta,ks:0};setTimeout(trLabel,0);
   notes=list.map(n=>({...n,state:0,played:false})).sort((a,b)=>a.start-b.start||a.midi-b.midi);N=notes.length;
   songEnd=N?Math.max(...notes.map(n=>n.start+n.dur)):0;
   let mn=Math.min(60,...notes.map(n=>n.midi))-1,mx=Math.max(64,...notes.map(n=>n.midi))+1;
@@ -996,7 +1003,9 @@ $('hand').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;h
 $('speed').addEventListener('input',e=>{speed=e.target.value/100;$('spv').textContent=e.target.value+'%';$('spv2').textContent=e.target.value+'%';freeSave()});
 function nudge(d){const v=Math.max(30,Math.min(150,Math.round(speed*100)+d));speed=v/100;syncCtl();freeSave();const b=$('spv2');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}
 $('spdn').addEventListener('click',()=>nudge(-10));$('spup').addEventListener('click',()=>nudge(10));
-$('kbsel').addEventListener('change',e=>{DB.settings.kb=e.target.value;save();const keep=time;loadNotes(notes.map(n=>({midi:n.midi,start:n.start,dur:n.dur,hand:n.hand,beats:n.beats})),META);resetStats();seek(Math.max(0,keep),0)});
+$('trdn').addEventListener('click',()=>setTR(TR-1));$('trup').addEventListener('click',()=>setTR(TR+1));
+$('trc').addEventListener('click',()=>{const k=detectKey(ORIG);let sft=(12-k)%12;if(sft>6)sft-=12;setTR(sft);msg('已移到 C 大調（'+(sft>0?'升 ':'降 ')+Math.abs(sft)+' 個半音）')});
+$('kbsel').addEventListener('change',e=>{DB.settings.kb=e.target.value;save();const keep=time;loadNotes(ORIG,META,true);resetStats();seek(Math.max(0,keep),0)});
 $('sheetsel').addEventListener('change',e=>{sheet=e.target.value;DB.settings.sheet=sheet;save()});
 $('labels').addEventListener('change',e=>{labels=e.target.value;DB.settings.labels=labels;save()});
 $('mout').addEventListener('change',e=>{useOut=e.target.checked;DB.settings.useOut=useOut;save();if(useOut&&!midiOut)msg('先按「連接電子琴」，示範音才能從琴發出')});
