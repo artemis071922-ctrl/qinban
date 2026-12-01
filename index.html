@@ -391,6 +391,7 @@ body.th-gold .bars i{background:#6b5a33}body.th-gold .bars i.hit{background:#d4a
     <div class="grp"><select id="labels" aria-label="音名顯示"><option value="name">音名 C D E</option><option value="sol">唱名 Do Re Mi</option><option value="jian">簡譜 1 2 3</option><option value="none">不顯示</option></select></div>
     <div class="grp">移調<button id="trdn" aria-label="降半音">－</button><b id="trv">0</b><button id="trup" aria-label="升半音">＋</button><button id="trc">移到 C 大調</button><span id="trk"></span></div>
     <div class="grp">段落循環<button id="la">A</button><button id="lb">B</button><button id="lc">清除</button></div>
+    <div class="grp">音色：<b id="sndst">合成音</b><button id="sndre">重新載入鋼琴音色</button></div>
     <label class="chk"><input id="mout" type="checkbox">示範音由電子琴發出</label>
   </div>
   <div class="stage" id="stage"><canvas id="cv"></canvas></div>
@@ -906,13 +907,20 @@ $('idemo').addEventListener('click',()=>{$('intro').hidden=true;ctxL.demo={mode,
 
 /* ---------- sound ---------- */
 let ctx=null,master=null;const voices=new Set();
-function ac(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=.55;const comp=ctx.createDynamicsCompressor();comp.threshold.value=-12;comp.knee.value=10;comp.ratio.value=4;comp.attack.value=.003;comp.release.value=.25;master.connect(comp);comp.connect(ctx.destination);loadPiano()}if(ctx.state==='suspended')ctx.resume();return ctx}
+function ac(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=.55;const comp=ctx.createDynamicsCompressor();comp.threshold.value=-12;comp.knee.value=10;comp.ratio.value=4;comp.attack.value=.003;comp.release.value=.25;master.connect(comp);comp.connect(ctx.destination)}loadPiano();if(ctx.state==='suspended')ctx.resume();return ctx}
 const PIANO={buf:{},ready:false,loading:false};
-async function loadPiano(){if(PIANO.loading)return;PIANO.loading=true;
-  try{await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/acoustic_grand_piano-mp3.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
-    const sf=window.MIDI&&MIDI.Soundfont&&MIDI.Soundfont.acoustic_grand_piano;if(!sf)throw 0;const B={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
-    await Promise.all(Object.entries(sf).map(async([nm,uri])=>{const r=/^([A-G])(b?)(-?\d)$/.exec(nm);if(!r)return;const m=(+r[3]+1)*12+B[r[1]]-(r[2]?1:0);const bin=Uint8Array.from(atob(uri.split(',')[1]),ch=>ch.charCodeAt(0));try{PIANO.buf[m]=await ctx.decodeAudioData(bin.buffer)}catch(e){}}));
-    PIANO.ready=Object.keys(PIANO.buf).length>40;if(PIANO.ready)msg('鋼琴音色載入完成 🎹')}catch(e){PIANO.loading=false}}
+const PSRC=['https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/acoustic_grand_piano-mp3.js','https://cdn.jsdelivr.net/gh/gleitz/midi-js-soundfonts@gh-pages/FluidR3_GM/acoustic_grand_piano-mp3.js','https://cdn.jsdelivr.net/gh/gleitz/midi-js-soundfonts@gh-pages/MusyngKite/acoustic_grand_piano-mp3.js'];
+function sndStat(t,c){const e=document.getElementById('sndst');if(e){e.textContent=t;e.style.color=c||''}}
+function loadScript(u){return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=u;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);setTimeout(()=>rej('timeout'),20000)})}
+async function loadPiano(force){if(PIANO.ready||(PIANO.loading&&!force)||(PIANO.failed&&!force))return;PIANO.failed=false;PIANO.loading=true;sndStat('鋼琴音色下載中…','#ffd23f');
+  if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=.55;const comp=ctx.createDynamicsCompressor();comp.threshold.value=-12;comp.knee.value=10;comp.ratio.value=4;comp.attack.value=.003;comp.release.value=.25;master.connect(comp);comp.connect(ctx.destination)}
+  const B={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+  for(const u of PSRC){try{if(window.MIDI&&MIDI.Soundfont)delete MIDI.Soundfont.acoustic_grand_piano;await loadScript(u);
+      const sf=window.MIDI&&MIDI.Soundfont&&MIDI.Soundfont.acoustic_grand_piano;if(!sf)continue;sndStat('鋼琴音色解碼中…','#ffd23f');
+      await Promise.all(Object.entries(sf).map(async([nm,uri])=>{const r=/^([A-G])(b?)(-?\d)$/.exec(nm);if(!r)return;const m=(+r[3]+1)*12+B[r[1]]-(r[2]?1:0);
+        try{const bin=Uint8Array.from(atob(uri.split(',')[1]),ch=>ch.charCodeAt(0));PIANO.buf[m]=await new Promise((ok,no)=>ctx.decodeAudioData(bin.buffer,ok,no))}catch(e){}}));
+      if(Object.keys(PIANO.buf).length>40){PIANO.ready=true;sndStat('鋼琴 ✓','#2fe6a8');msg('鋼琴音色載入完成 🎹');return}}catch(e){}}
+  PIANO.loading=false;PIANO.failed=true;sndStat('下載失敗，用合成音（請確認網路後按「重新載入」）','#ff8a9a')}
 function voice(m,vel=.8){const c0=ac();
   if(PIANO.ready&&PIANO.buf[m]){const t=c0.currentTime,src=c0.createBufferSource(),gg=c0.createGain();src.buffer=PIANO.buf[m];src.connect(gg);gg.connect(master);gg.gain.setValueAtTime(.9*vel,t);src.start(t);const v={g:gg,o1:src,o2:null};voices.add(v);return v}
   const c=c0,t=c.currentTime,f=440*2**((m-69)/12),g=c.createGain(),o1=c.createOscillator(),o2=c.createOscillator(),g2=c.createGain();
@@ -1280,6 +1288,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(
 
 {const sky=$('sky');let h='';for(let i=0;i<46;i++){const big=i%7===0;h+='<i class="'+(big?'s':'')+'" style="left:'+(Math.random()*100).toFixed(1)+'%;top:'+(Math.random()*100).toFixed(1)+'%;animation-delay:'+(Math.random()*3).toFixed(2)+'s;animation-duration:'+(2+Math.random()*3).toFixed(2)+'s"></i>'}const oc=['#5ee7ff','#ff3d9a','#a66bff','#3fc8ff'];for(let i=0;i<10;i++){const z=8+Math.random()*22;h+='<b style="left:'+(Math.random()*100).toFixed(1)+'%;top:'+(Math.random()*100).toFixed(1)+'%;width:'+z+'px;height:'+z+'px;background:radial-gradient(circle,'+oc[i%4]+',transparent 70%);animation-delay:'+(Math.random()*6).toFixed(1)+'s"></b>'}sky.innerHTML=h}
 function confetti(){const c=document.querySelector('#res .card');const cols=['#ff3d9a','#ffd23f','#a66bff','#2fe6a8','#3fc8ff'];for(let i=0;i<36;i++){const e=document.createElement('i');e.className='confetti';e.style.left=(Math.random()*100)+'%';e.style.background=cols[i%5];e.style.animationDelay=(Math.random()*.6)+'s';e.style.animationDuration=(1.8+Math.random()*1.4)+'s';c.appendChild(e);setTimeout(()=>e.remove(),3600)}}
+$('sndre').addEventListener('click',()=>{PIANO.buf={};PIANO.ready=false;loadPiano(true)});
+setTimeout(()=>loadPiano(),800);
 renderHome();requestAnimationFrame(frame);
 }
 </script>
