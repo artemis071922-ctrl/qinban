@@ -364,6 +364,11 @@ button.pri:active{transform:translateY(5px);box-shadow:0 1px 0 #9e0b55,0 3px 8px
   <div class="row"><button id="pdel" class="ghost">刪除</button><button id="pcancel">取消</button><button class="pri" id="psave">儲存</button></div>
 </div></div>
 
+<div class="modal" id="rmod" hidden><div class="card">
+  <h2>幫歌曲改名</h2>
+  <label class="field">歌名<input type="text" id="rname" maxlength="30"></label>
+  <div class="row"><button id="rcancel">取消</button><button class="pri" id="rsave">儲存</button></div>
+</div></div>
 <div class="modal" id="smod" hidden><div class="card">
   <h2>設定與備份</h2>
   <p>練習紀錄存在這台平板的瀏覽器裡。換平板或清除瀏覽器資料前，先按「複製備份」把文字存起來（例如貼到 LINE 記事本）。</p>
@@ -567,7 +572,7 @@ function renderHome(){
     const rows=[...Object.entries(SONGS).map(([k,s])=>({key:'b:'+k,name:s.name,sub:s.cat})),...Object.entries(MY).map(([k,s])=>({key:k,name:s.name,sub:'我的歌曲・'+s.notes.length+' 個音',mine:true}))];
     const order=['我的歌曲','兒歌','節慶','古典','世界名曲'];rows.forEach(r=>{if(r.mine)r.grp='我的歌曲';else r.grp=r.sub});rows.sort((a,b)=>order.indexOf(a.grp)-order.indexOf(b.grp));let lastG='';
     pane.innerHTML='<div class="row" style="display:flex;gap:10px;margin:14px 0;flex-wrap:wrap"><button class="pri" id="imp">匯入 MIDI 檔</button><span class="note" style="margin:auto 0">買來的鋼琴譜下載 MIDI 後從這裡匯入</span></div><div class="songs">'+rows.map(r=>{const b=pdata().songs[r.key];const hd=r.grp!==lastG?'<div class="cat">'+esc(r.grp)+'</div>':'';lastG=r.grp;
-      return hd+'<div class="song"><div><div class="n">'+esc(r.name)+'</div><div class="m">'+esc(r.sub)+(b?'・最佳 '+b.acc+'%':'')+'</div>'+lvBadge(songLv(r.key))+'</div><div class="a"><button data-s4="'+esc(r.key)+'" class="pri">分步驟學</button><button data-sf="'+esc(r.key)+'">自由練習</button>'+(r.mine?'<button data-sd="'+esc(r.key)+'" class="ghost" aria-label="刪除">刪除</button>':'')+'</div></div>'}).join('')+'</div>';
+      return hd+'<div class="song"><div><div class="n">'+esc(r.name)+'</div><div class="m">'+esc(r.sub)+(b?'・最佳 '+b.acc+'%':'')+'</div>'+lvBadge(songLv(r.key))+'</div><div class="a"><button data-s4="'+esc(r.key)+'" class="pri">分步驟學</button><button data-sf="'+esc(r.key)+'">自由練習</button>'+(r.mine?'<button data-sr="'+esc(r.key)+'">改名</button><button data-sd="'+esc(r.key)+'" class="ghost" aria-label="刪除">刪除</button>':'')+'</div></div>'}).join('')+'</div>';
   }else{
     const days=pd.days,list=[];const d=new Date();d.setDate(d.getDate()-6);
     for(let k=0;k<7;k++){const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');list.push({lab:'日一二三四五六'[d.getDay()],m:Math.round((days[key]||0)/60)});d.setDate(d.getDate()+1)}
@@ -589,6 +594,7 @@ $('pane').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)
   if(t.id==='imp'){$('file').click();return}
   if(t.dataset.s4){startSongSteps(t.dataset.s4);return}
   if(t.dataset.sf){startFree(t.dataset.sf);return}
+  if(t.dataset.sr){renKey=t.dataset.sr;$('rname').value=MY[renKey].name;$('rmod').hidden=false;setTimeout(()=>$('rname').focus(),50);return}
   if(t.dataset.sd){if(t.dataset.confirm==='1'){delete MY[t.dataset.sd];saveMy();renderHome()}else{t.dataset.confirm='1';t.textContent='確定刪除？'}}
 });
 /* profile dialog */
@@ -604,6 +610,11 @@ $('psave').addEventListener('click',()=>{const n=$('pname').value.trim();if(!n){
   save();$('pmod').hidden=true;renderHome()});
 $('pdel').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.confirm!=='1'){b.dataset.confirm='1';b.textContent='確定刪除？紀錄會一起刪掉';return}
   DB.profiles=DB.profiles.filter(p=>p!==editing);delete DB.data[editing.id];DB.cur=DB.profiles[0].id;save();$('pmod').hidden=true;renderHome()});
+/* rename my song */
+let renKey=null;
+$('rcancel').addEventListener('click',()=>$('rmod').hidden=true);
+$('rsave').addEventListener('click',()=>{const n=$('rname').value.trim();if(!n){msg('請輸入歌名');return}if(MY[renKey]){MY[renKey].name=n;saveMy()}$('rmod').hidden=true;renderHome();msg('已改名為「'+n+'」')});
+$('rname').addEventListener('keydown',e=>{if(e.key==='Enter')$('rsave').click()});
 /* settings */
 $('setbtn').addEventListener('click',()=>{$('bk').value=JSON.stringify({db:DB,my:MY});$('smod').hidden=false});
 $('sclose').addEventListener('click',()=>$('smod').hidden=true);
