@@ -6,6 +6,7 @@
 <title>琴伴 電子琴陪練</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 /*
 VOICE: sweet-but-edgy practice buddy for a 9-year-old and a parent; playful, encouraging
@@ -172,6 +173,49 @@ button.pri{background:linear-gradient(135deg,#ff9fcb,#ff5aa0 60%,#e8338a);border
 @keyframes fall{to{transform:translateY(520px) rotate(540deg);opacity:0}}
 @media(prefers-reduced-motion:reduce){#sky i,.logo>div,.node.next,.confetti{animation:none!important}}
 
+/* ===== candy theme (for a 9-year-old) ===== */
+:root{--bg:#2b0d52;--bg2:#3a1468;--panel:#3d1670;--line:#6a35a8;--ink:#fff;--mut:#e6d2ff;--pink:#ff3d9a;--lav:#a66bff;--sky:#3fc8ff;--gold:#ffd23f;--ok:#2fe6a8;--bad:#ff4d5e;
+ --grad:linear-gradient(120deg,#ff3d9a,#ff8a3d 22%,#ffd23f 40%,#2fe6a8 58%,#3fc8ff 76%,#a66bff 92%,#ff3d9a)}
+body{font-family:"Chiron GoRound TC","Noto Sans TC",system-ui,sans-serif}
+button,select,.btn,input,textarea{font-family:inherit}
+#home{background:radial-gradient(ellipse at 85% -5%,#ff3d9a66 0,transparent 45%),radial-gradient(ellipse at 0 35%,#3fc8ff40 0,transparent 40%),radial-gradient(ellipse at 100% 95%,#a66bff70 0,transparent 45%),linear-gradient(170deg,#3a1270,#250a4a 60%,#1d0840)}
+button,select,.btn{background:#4a1c82;border-color:#7a45c0;border-radius:16px}
+.logo>div{background:var(--grad);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800;font-size:32px}
+.hero{background:linear-gradient(150deg,#4b1a86,#2f0f5c) padding-box,var(--grad) border-box;border-width:3px}
+.hero h1{background:linear-gradient(90deg,#fff,#ffd6ec 60%,#fff3b0);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800}
+.chip{background:linear-gradient(160deg,#5a2196,#3a1268);border-color:#ffd23f88}
+.chip b{color:#ffd23f}
+button.pri{background:linear-gradient(135deg,#ff7cc0,#ff3d9a 55%,#e6177f);border-color:#ff9ad0;color:#fff;text-shadow:0 1px 2px rgba(120,0,60,.4);box-shadow:0 5px 0 #b3105f,0 8px 18px rgba(255,61,154,.45)}
+button.pri:active{transform:translateY(3px);box-shadow:0 2px 0 #b3105f}
+.tabs button{font-weight:700}
+.prof button{background:#4a1c82}
+.unit{--uc:#ff3d9a;border-left-color:var(--uc);background:linear-gradient(90deg,color-mix(in srgb,var(--uc) 45%,transparent),transparent 80%);font-weight:800;text-shadow:none}
+.unit::before{background:var(--uc);filter:drop-shadow(0 0 5px var(--uc))}
+.path{--uc:#ff3d9a}
+.node{background:linear-gradient(165deg,#4f1e8a,#30105e 75%);border:2px solid color-mix(in srgb,var(--uc) 35%,transparent);border-radius:24px}
+.node .dot{background:radial-gradient(circle at 35% 28%,#fff 0,color-mix(in srgb,var(--uc) 55%,#fff) 25%,var(--uc) 62%,color-mix(in srgb,var(--uc) 70%,#000));color:#fff;text-shadow:0 2px 3px rgba(0,0,0,.35);box-shadow:0 5px 0 color-mix(in srgb,var(--uc) 60%,#000),0 0 20px color-mix(in srgb,var(--uc) 55%,transparent)}
+.node.done{border-color:#ffd23f;background:linear-gradient(165deg,#5e2296,#38116a 75%)}
+.node.done .dot{background:radial-gradient(circle at 35% 28%,#fff 0,#fff2a8 25%,#ffd23f 60%,#d99a00);color:#7a3a00;text-shadow:none;box-shadow:0 5px 0 #b37a00,0 0 24px #ffd23f99}
+.node.next{background:linear-gradient(165deg,#5a1f98,#36106a) padding-box,var(--grad) border-box;border:3px solid transparent}
+.node.lock{opacity:.55}
+.node.lock .dot{background:#4a2a78;color:#b49ad8;text-shadow:none;box-shadow:0 5px 0 #34185c}
+.node .t{font-weight:700}
+.st{color:#ffd23f}
+.song{background:linear-gradient(160deg,#4c1b86,#33106a);border:2px solid #7a45c055;border-radius:20px}
+.cat{color:#ffd23f}
+.bars{background:#3a1468;border-color:#6a35a8}.bars i{background:var(--sky)}.bars i.hit{background:var(--pink)}
+.card{background:linear-gradient(160deg,#5a1f98,#33106a) padding-box,var(--grad) border-box;border-width:3px}
+.big{background:linear-gradient(90deg,#ffd23f,#ff3d9a,#a66bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bar{background:linear-gradient(180deg,#4a1882,#36106a);border-color:#6a35a8}
+.seg{border-color:#7a45c0}.seg button{background:#45197a}.seg button+button{border-left-color:#7a45c0}
+.seg button.on{background:linear-gradient(135deg,#ffd23f,#ff8a3d);color:#4a1500;font-weight:800}
+#stepbar{font-weight:800}
+.msg{background:#4a1882;border-color:#ffd23f}
+#tgl{display:none}
+body[data-view=practice] #practice{display:flex;flex-direction:column}
+#practice .stage{flex:1 1 auto;min-height:0}
+@media(max-width:900px){#tgl{display:inline-flex;align-items:center}#ctlbar.shut{display:none}#back{padding:0 12px}#mstat{flex-basis:100%}}
+
 </style>
 </head>
 <body data-view="home">
@@ -221,9 +265,10 @@ button.pri{background:linear-gradient(135deg,#ff9fcb,#ff5aa0 60%,#e8338a);border
     <button id="back">← 回去</button>
     <div id="stepbar"></div>
     <span class="free-only"><select id="libsel" aria-label="歌曲"></select></span>
+    <button id="tgl" aria-label="顯示設定">⚙ 設定</button>
     <button id="connect">連接電子琴</button><span id="mstat">未連接（也可以點螢幕琴鍵）</span>
   </header>
-  <div class="bar">
+  <div class="bar shut" id="ctlbar">
     <span class="free-only">
       <div class="seg" id="mode"><button data-v="wait">等待模式</button><button data-v="rhythm">跟節奏</button><button data-v="demo">示範</button></div>
       <div class="seg" id="hand"><button data-v="R">右手</button><button data-v="L">左手</button><button data-v="both">雙手</button><button data-v="duo">親子合奏</button></div>
@@ -448,8 +493,8 @@ function renderHome(){
   for(const b of $('tabs').querySelectorAll('[data-t]'))b.classList.toggle('on',b.dataset.t===tab);
   const pane=$('pane');
   if(tab==='course'){
-    let i=0;pane.innerHTML=COURSE.map(u=>'<div class="unit">'+esc(u.unit)+'</div><div class="path">'+u.items.map(l=>{const idx=i++,s=lessonStars(l.id),lk=!unlocked(idx),nx=idx===nextI;
-      return '<button class="node '+(lk?'lock':s>=2?'done':'')+(nx?' next':'')+'" data-l="'+idx+'"'+(lk?' aria-disabled="true"':'')+'><span class="dot">'+(lk?'<svg width="22" height="24" viewBox="0 0 22 24"><rect x="2" y="10" width="18" height="13" rx="3" fill="currentColor"/><path d="M6 10V7a5 5 0 0 1 10 0v3" stroke="currentColor" stroke-width="3" fill="none"/></svg>':s>=2?'✓':idx+1)+'</span><span class="t">'+esc(l.title)+'</span><span class="st">'+starStr(s)+'</span></button>'}).join('')+'</div>').join('');
+    let i=0;const UC=['#ff3d9a','#ff8a3d','#2fe6a8','#3fc8ff','#a66bff'];let ui_=0;pane.innerHTML=COURSE.map(u=>{const uc=UC[ui_++%5];return '<div class="unit" style="--uc:'+uc+'">'+esc(u.unit)+'</div><div class="path" style="--uc:'+uc+'">'+u.items.map(l=>{const idx=i++,s=lessonStars(l.id),lk=!unlocked(idx),nx=idx===nextI;
+      return '<button class="node '+(lk?'lock':s>=2?'done':'')+(nx?' next':'')+'" data-l="'+idx+'"'+(lk?' aria-disabled="true"':'')+'><span class="dot">'+(lk?'<svg width="22" height="24" viewBox="0 0 22 24"><rect x="2" y="10" width="18" height="13" rx="3" fill="currentColor"/><path d="M6 10V7a5 5 0 0 1 10 0v3" stroke="currentColor" stroke-width="3" fill="none"/></svg>':s>=2?'✓':idx+1)+'</span><span class="t">'+esc(l.title)+'</span><span class="st">'+starStr(s)+'</span></button>'}).join('')+'</div>'}).join('');
   }else if(tab==='lib'){
     const rows=[...Object.entries(SONGS).map(([k,s])=>({key:'b:'+k,name:s.name,sub:s.cat})),...Object.entries(MY).map(([k,s])=>({key:k,name:s.name,sub:'我的歌曲・'+s.notes.length+' 個音',mine:true}))];
     const order=['我的歌曲','兒歌','節慶','古典','世界名曲'];rows.forEach(r=>{if(r.mine)r.grp='我的歌曲';else r.grp=r.sub});rows.sort((a,b)=>order.indexOf(a.grp)-order.indexOf(b.grp));let lastG='';
@@ -651,6 +696,7 @@ $('rbtns').addEventListener('click',e=>{const r=e.target.dataset.r;if(!r)return;
   else if(r==='home')goHome()});
 function goHome(){playing=false;silence();setPlay();$('intro').hidden=true;$('res').hidden=true;if(ctxL&&ctxL.kind==='free')tab='lib';else if(ctxL&&ctxL.lesson&&ctxL.lesson.isSong)tab='lib';else tab='course';document.body.dataset.view='home';renderHome()}
 $('back').addEventListener('click',goHome);
+$('tgl').addEventListener('click',()=>{$('ctlbar').classList.toggle('shut');requestAnimationFrame(resize)});
 
 function step(){
   if(mode==='wait'){
@@ -674,8 +720,8 @@ const JIAN=['1','#1','2','#2','3','4','#4','5','#5','6','#6','7'];
 const label=m=>labels==='none'?'':labels==='jian'?JIAN[m%12]+(m>=72?'˙':m<60?'.':''):(labels==='sol'?SOL:NAMES)[m%12]+(labels==='name'&&m%12===0?(Math.floor(m/12)-1):'');
 function rr(x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 function star(x,y,r){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rad=i%2?r*.45:r;g.lineTo(x+Math.cos(a)*rad,y+Math.sin(a)*rad)}g.closePath()}
-const HC={R:'#ff6fae',L:'#b9a3e3'},HL={R:'#ffc2dc',L:'#e9e0ff'};
-const parts=[];function burst(m){if(!W)return;const G=geo(),r=G.rect(m),cx=r.x+r.w/2,cols=['#ffd36f','#ff6fae','#6fe3c1','#fff','#b9a3e3'];
+const HC={R:'#ff3d9a',L:'#2fb8ff'},HL={R:'#ffc0e0',L:'#c4f0ff'};
+const parts=[];function burst(m){if(!W)return;const G=geo(),r=G.rect(m),cx=r.x+r.w/2,cols=['#ffd23f','#ff3d9a','#2fe6a8','#3fc8ff','#a66bff'];
   for(let i=0;i<14;i++){const a=-Math.PI*(.1+.8*Math.random()),v=120+Math.random()*220;parts.push({x:cx,y:G.top-6,vx:Math.cos(a)*v,vy:Math.sin(a)*v,c:cols[i%5],t:performance.now(),r:3+Math.random()*4})}}
 const PCS=[0,0,1,1,2,3,3,4,4,5,5,6],ACC=[0,1,0,1,0,0,1,0,1,0,1,0];
 const dia=m=>(Math.floor(m/12)-1)*7+PCS[m%12];
@@ -715,7 +761,7 @@ function draw(){
   if(!W||document.body.dataset.view!=='practice')return;g.setTransform(dpr,0,0,dpr,0,0);
   const G=geo(),{top,kbH,ww}=G,now=performance.now();
   const sh=sheet==='fall'?0:sheet==='sheet'?top:Math.min(260,Math.max(150,top*.45)),fT=sh,pps=(top-fT)/2.6;
-  const bgG=g.createLinearGradient(0,0,0,top);bgG.addColorStop(0,'#160f1d');bgG.addColorStop(1,'#241830');g.fillStyle=bgG;g.fillRect(0,0,W,H);
+  const bgG=g.createLinearGradient(0,0,0,top);bgG.addColorStop(0,'#1e0740');bgG.addColorStop(1,'#43127a');g.fillStyle=bgG;g.fillRect(0,0,W,H);
   if(top-fT>20){
     g.save();g.beginPath();g.rect(0,fT,W,top-fT);g.clip();
     g.fillStyle='rgba(255,255,255,.05)';for(let i=0;i<26;i++){star((i*173)%W,fT+((i*53)%100)/100*(top-fT)*.9+10,2+(i%3));g.fill()}
@@ -735,10 +781,10 @@ function draw(){
   }
   if(sh)drawSheet(0,sh);
   {const hg=g.createLinearGradient(0,top-14,0,top);hg.addColorStop(0,'rgba(255,111,174,0)');hg.addColorStop(1,waiting?'rgba(255,255,255,.55)':'rgba(255,111,174,.45)');g.fillStyle=hg;g.fillRect(0,top-14,W,14);
-   const lg=g.createLinearGradient(0,0,W,0);lg.addColorStop(0,'#ff6fae');lg.addColorStop(.5,'#ffd36f');lg.addColorStop(1,'#b9a3e3');g.fillStyle=waiting?'#fff':lg;g.fillRect(0,top-3,W,3)}
-  const keyCol=m=>{const p=pressed.get(m);if(p)return p.ok===true?'#6fe3c1':p.ok===false?'#ff5a6e':'#ffd36f';
-    if(waiting){const w=group.find(n=>n.midi===m&&n.state===0);if(w){const a=.55+.45*Math.sin(now/140);return w.hand==='R'?'rgba(255,111,174,'+a+')':'rgba(185,163,227,'+a+')'}}
-    const a=autoOn[m];if(a&&a.until>now)return a.hand==='L'?'#d9ccf2':'#ffb8d6';return null};
+   const lg=g.createLinearGradient(0,0,W,0);lg.addColorStop(0,'#ff3d9a');lg.addColorStop(.25,'#ffd23f');lg.addColorStop(.5,'#2fe6a8');lg.addColorStop(.75,'#3fc8ff');lg.addColorStop(1,'#a66bff');g.fillStyle=waiting?'#fff':lg;g.fillRect(0,top-3,W,3)}
+  const keyCol=m=>{const p=pressed.get(m);if(p)return p.ok===true?'#2fe6a8':p.ok===false?'#ff4d5e':'#ffd23f';
+    if(waiting){const w=group.find(n=>n.midi===m&&n.state===0);if(w){const a=.55+.45*Math.sin(now/140);return w.hand==='R'?'rgba(255,61,154,'+a+')':'rgba(47,184,255,'+a+')'}}
+    const a=autoOn[m];if(a&&a.until>now)return a.hand==='L'?'#bdeaff':'#ffc0e0';return null};
   g.textAlign='center';g.textBaseline='bottom';g.font='700 '+Math.max(10,Math.min(14,ww*.42))+'px "Noto Sans TC",sans-serif';
   const wg=g.createLinearGradient(0,top,0,H);wg.addColorStop(0,'#ffffff');wg.addColorStop(.85,'#f3eafb');wg.addColorStop(1,'#d9cbe8');
   const bg2=g.createLinearGradient(0,top,0,top+kbH*.62);bg2.addColorStop(0,'#1a1222');bg2.addColorStop(.8,'#3a2b4a');bg2.addColorStop(1,'#4b3a5e');
@@ -801,7 +847,7 @@ window.addEventListener('keydown',e=>{if(document.body.dataset.view==='practice'
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(playing)toggle()}});
 
 {const sky=$('sky');let h='';for(let i=0;i<46;i++){const big=i%7===0;h+='<i class="'+(big?'s':'')+'" style="left:'+(Math.random()*100).toFixed(1)+'%;top:'+(Math.random()*100).toFixed(1)+'%;animation-delay:'+(Math.random()*3).toFixed(2)+'s;animation-duration:'+(2+Math.random()*3).toFixed(2)+'s"></i>'}sky.innerHTML=h}
-function confetti(){const c=document.querySelector('#res .card');const cols=['#ff6fae','#ffd36f','#b9a3e3','#6fe3c1','#fff'];for(let i=0;i<36;i++){const e=document.createElement('i');e.className='confetti';e.style.left=(Math.random()*100)+'%';e.style.background=cols[i%5];e.style.animationDelay=(Math.random()*.6)+'s';e.style.animationDuration=(1.8+Math.random()*1.4)+'s';c.appendChild(e);setTimeout(()=>e.remove(),3600)}}
+function confetti(){const c=document.querySelector('#res .card');const cols=['#ff3d9a','#ffd23f','#a66bff','#2fe6a8','#3fc8ff'];for(let i=0;i<36;i++){const e=document.createElement('i');e.className='confetti';e.style.left=(Math.random()*100)+'%';e.style.background=cols[i%5];e.style.animationDelay=(Math.random()*.6)+'s';e.style.animationDuration=(1.8+Math.random()*1.4)+'s';c.appendChild(e);setTimeout(()=>e.remove(),3600)}}
 renderHome();requestAnimationFrame(frame);
 }
 </script>
