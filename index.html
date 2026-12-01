@@ -852,6 +852,7 @@ function loadNotes(list,meta,keepTR){META=meta||null;ORIG=list.map(n=>({midi:n.m
   songEnd=N?Math.max(...notes.map(n=>n.start+n.dur)):0;
   let mn=Math.min(60,...notes.map(n=>n.midi))-1,mx=Math.max(64,...notes.map(n=>n.midi))+1;
   while(((mn%12)+12)%12!==0)mn--;while(mx%12!==11)mx++;if(mx-mn<23)mx=mn+23;lo=Math.max(21,mn);hi=Math.min(108,mx);
+  {const mxAt={};for(const n of notes)if(n.hand==='R'){const k=n.start.toFixed(3);mxAt[k]=Math.max(mxAt[k]||0,n.midi)}for(const n of notes)n.top=n.hand==='R'&&n.midi===mxAt[n.start.toFixed(3)]}
   const kb=DB.settings.kb||'auto';if(kb==='61'){lo=Math.min(lo,36);hi=Math.max(hi,96)}else if(kb==='88'){lo=21;hi=108}
   loopA=loopB=null;updLoop();
 }
@@ -905,7 +906,7 @@ $('idemo').addEventListener('click',()=>{$('intro').hidden=true;ctxL.demo={mode,
 
 /* ---------- sound ---------- */
 let ctx=null,master=null;const voices=new Set();
-function ac(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=.55;const comp=ctx.createDynamicsCompressor();comp.threshold.value=-18;comp.knee.value=12;comp.ratio.value=6;comp.attack.value=.003;comp.release.value=.25;master.connect(comp);comp.connect(ctx.destination);loadPiano()}if(ctx.state==='suspended')ctx.resume();return ctx}
+function ac(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=.55;const comp=ctx.createDynamicsCompressor();comp.threshold.value=-12;comp.knee.value=10;comp.ratio.value=4;comp.attack.value=.003;comp.release.value=.25;master.connect(comp);comp.connect(ctx.destination);loadPiano()}if(ctx.state==='suspended')ctx.resume();return ctx}
 const PIANO={buf:{},ready:false,loading:false};
 async function loadPiano(){if(PIANO.loading)return;PIANO.loading=true;
   try{await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/acoustic_grand_piano-mp3.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
@@ -920,8 +921,8 @@ function voice(m,vel=.8){const c0=ac();
 function release(v){if(!v||!voices.has(v))return;voices.delete(v);const t=ctx.currentTime;v.g.gain.cancelScheduledValues(t);v.g.gain.setValueAtTime(v.g.gain.value,t);v.g.gain.setTargetAtTime(0,t,v.o2?.07:.18);try{v.o1.stop(t+1)}catch(e){}if(v.o2)try{v.o2.stop(t+.5)}catch(e){}}
 function silence(){for(const v of [...voices])release(v);if(midiOut)for(const k in autoOn)try{midiOut.send([0x80,+k,0])}catch(e){}for(const k in autoOn)delete autoOn[k]}
 function playAuto(n){const ms=n.dur/speed*1000;autoOn[n.midi]={until:performance.now()+ms,hand:n.hand};
-  if(useOut&&midiOut){try{midiOut.send([0x90,n.midi,90]);setTimeout(()=>{try{midiOut.send([0x80,n.midi,0])}catch(e){}},ms)}catch(e){}}
-  else{const v=voice(n.midi,.7);setTimeout(()=>release(v),ms)}}
+  if(useOut&&midiOut){try{midiOut.send([0x90,n.midi,n.hand==='R'?(n.top?100:62):55]);setTimeout(()=>{try{midiOut.send([0x80,n.midi,0])}catch(e){}},ms)}catch(e){}}
+  else{const v=voice(n.midi,n.hand==='R'?(n.top?1:.55):.45);setTimeout(()=>release(v),ms)}}
 
 /* ---------- MIDI device ---------- */
 let midiAcc=null,midiOut=null;
