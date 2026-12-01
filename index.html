@@ -595,17 +595,18 @@ function parseMidi(buf){
   for(let t=0;t<nt&&p<d.byteLength;t++){
     const id=str(4),len=u32(),end=p+len;
     if(id!=='MTrk'){p=end;t--;continue}
-    let tick=0,run=0;const on={},notes=[];
+    let tick=0,run=0,ped=false;const on={},notes=[],sus=[];
     while(p<end){
       tick+=vlq();let st=d.getUint8(p);
       if(st&0x80){p++;if(st<0xF0)run=st}else st=run;
       if(st===0xFF){const ty=u8(),l=vlq();if(ty===0x51)tempos.push({tick,us:(d.getUint8(p)<<16)|(d.getUint8(p+1)<<8)|d.getUint8(p+2)});if(ty===0x58&&!tsig)tsig={num:d.getUint8(p),den:2**d.getUint8(p+1)};p+=l}
       else if(st===0xF0||st===0xF7){p+=vlq()}
       else{const hi=st&0xF0,ch=st&15,a=u8(),b=(hi===0xC0||hi===0xD0)?0:u8(),k=ch*128+a;
-        if(hi===0x90&&b>0)(on[k]=on[k]||[]).push(tick);
-        else if(hi===0x80||(hi===0x90&&b===0)){const arr=on[k];if(arr&&arr.length){const s=arr.shift();if(ch!==9)notes.push({midi:a,st:s,et:tick})}}}
+        if(hi===0xB0&&a===64){if(b>=64)ped=true;else{ped=false;for(const n of sus)n.pet=tick;sus.length=0}}
+        else if(hi===0x90&&b>0){for(let i=sus.length-1;i>=0;i--)if(sus[i].midi===a){sus[i].pet=tick;sus.splice(i,1)}(on[k]=on[k]||[]).push(tick)}
+        else if(hi===0x80||(hi===0x90&&b===0)){const arr=on[k];if(arr&&arr.length){const s=arr.shift();if(ch!==9){const n={midi:a,st:s,et:tick,pet:tick};notes.push(n);if(ped)sus.push(n)}}}}
     }
-    p=end;if(notes.length)tracks.push(notes);
+    for(const n of sus)n.pet=Math.max(n.pet,tick);p=end;if(notes.length)tracks.push(notes);
   }
   tempos.sort((a,b)=>a.tick-b.tick);
   const segs=[];let sec=0;
@@ -613,7 +614,7 @@ function parseMidi(buf){
   const t2s=tk=>{let s=segs[0];for(const g of segs){if(g.tick<=tk)s=g;else break}return s.sec+(tk-s.tick)*s.us/1e6/div};
   const out=[],avg=tr=>tr.reduce((a,n)=>a+n.midi,0)/tr.length;
   tracks.forEach(tr=>{const single=tracks.length===1,hd=avg(tr)>=60?'R':'L';
-    for(const n of tr){const s=t2s(n.st);out.push({midi:n.midi,start:s,dur:Math.max(.05,t2s(n.et)-s),beats:(n.et-n.st)/div,hand:single?(n.midi>=60?'R':'L'):hd})}});
+    for(const n of tr){const s=t2s(n.st);out.push({midi:n.midi,start:s,dur:Math.max(.05,t2s(Math.min(n.pet||n.et,n.et+div*8))-s),beats:(n.et-n.st)/div,hand:single?(n.midi>=60?'R':'L'):hd})}});
   if(!out.length)throw Error('這個檔案裡沒有找到音符');
   const first=Math.min(...out.map(n=>n.start));out.forEach(n=>n.start-=first);
   const ftk=Math.min(...tracks.flat().map(n=>n.st)),bpb=tsig?tsig.num*4/tsig.den:4,bt=bpb*div,us=(segs.find(g=>g.tick<=ftk)||segs[0]).us;
@@ -904,11 +905,19 @@ $('idemo').addEventListener('click',()=>{$('intro').hidden=true;ctxL.demo={mode,
 
 /* ---------- sound ---------- */
 let ctx=null,master=null;const voices=new Set();
-function ac(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=.5;master.connect(ctx.destination)}if(ctx.state==='suspended')ctx.resume();return ctx}
-function voice(m,vel=.8){const c=ac(),t=c.currentTime,f=440*2**((m-69)/12),g=c.createGain(),o1=c.createOscillator(),o2=c.createOscillator(),g2=c.createGain();
+function ac(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=.55;const comp=ctx.createDynamicsCompressor();comp.threshold.value=-18;comp.knee.value=12;comp.ratio.value=6;comp.attack.value=.003;comp.release.value=.25;master.connect(comp);comp.connect(ctx.destination);loadPiano()}if(ctx.state==='suspended')ctx.resume();return ctx}
+const PIANO={buf:{},ready:false,loading:false};
+async function loadPiano(){if(PIANO.loading)return;PIANO.loading=true;
+  try{await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/acoustic_grand_piano-mp3.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
+    const sf=window.MIDI&&MIDI.Soundfont&&MIDI.Soundfont.acoustic_grand_piano;if(!sf)throw 0;const B={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+    await Promise.all(Object.entries(sf).map(async([nm,uri])=>{const r=/^([A-G])(b?)(-?\d)$/.exec(nm);if(!r)return;const m=(+r[3]+1)*12+B[r[1]]-(r[2]?1:0);const bin=Uint8Array.from(atob(uri.split(',')[1]),ch=>ch.charCodeAt(0));try{PIANO.buf[m]=await ctx.decodeAudioData(bin.buffer)}catch(e){}}));
+    PIANO.ready=Object.keys(PIANO.buf).length>40;if(PIANO.ready)msg('鋼琴音色載入完成 🎹')}catch(e){PIANO.loading=false}}
+function voice(m,vel=.8){const c0=ac();
+  if(PIANO.ready&&PIANO.buf[m]){const t=c0.currentTime,src=c0.createBufferSource(),gg=c0.createGain();src.buffer=PIANO.buf[m];src.connect(gg);gg.connect(master);gg.gain.setValueAtTime(.9*vel,t);src.start(t);const v={g:gg,o1:src,o2:null};voices.add(v);return v}
+  const c=c0,t=c.currentTime,f=440*2**((m-69)/12),g=c.createGain(),o1=c.createOscillator(),o2=c.createOscillator(),g2=c.createGain();
   o1.type='triangle';o1.frequency.value=f;o2.type='sine';o2.frequency.value=f*2;g2.gain.value=.25;o1.connect(g);o2.connect(g2);g2.connect(g);g.connect(master);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3*vel,t+.008);g.gain.setTargetAtTime(.07*vel,t+.01,.5);o1.start(t);o2.start(t);const v={g,o1,o2};voices.add(v);return v}
-function release(v){if(!v||!voices.has(v))return;voices.delete(v);const t=ctx.currentTime;v.g.gain.cancelScheduledValues(t);v.g.gain.setValueAtTime(v.g.gain.value,t);v.g.gain.setTargetAtTime(0,t,.07);v.o1.stop(t+.5);v.o2.stop(t+.5)}
+function release(v){if(!v||!voices.has(v))return;voices.delete(v);const t=ctx.currentTime;v.g.gain.cancelScheduledValues(t);v.g.gain.setValueAtTime(v.g.gain.value,t);v.g.gain.setTargetAtTime(0,t,v.o2?.07:.18);try{v.o1.stop(t+1)}catch(e){}if(v.o2)try{v.o2.stop(t+.5)}catch(e){}}
 function silence(){for(const v of [...voices])release(v);if(midiOut)for(const k in autoOn)try{midiOut.send([0x80,+k,0])}catch(e){}for(const k in autoOn)delete autoOn[k]}
 function playAuto(n){const ms=n.dur/speed*1000;autoOn[n.midi]={until:performance.now()+ms,hand:n.hand};
   if(useOut&&midiOut){try{midiOut.send([0x90,n.midi,90]);setTimeout(()=>{try{midiOut.send([0x80,n.midi,0])}catch(e){}},ms)}catch(e){}}
