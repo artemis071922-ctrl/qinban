@@ -321,7 +321,7 @@ button.pri:active{transform:translateY(5px);box-shadow:0 1px 0 #9e0b55,0 3px 8px
       <div class="seg" id="hand"><button data-v="R">右手</button><button data-v="L">左手</button><button data-v="both">雙手</button><button data-v="duo">親子合奏</button></div>
     </span>
     <div class="grp">速度<input id="speed" type="range" min="30" max="150" step="5" value="70"><b id="spv">70%</b></div>
-    <div class="grp"><select id="sheetsel" aria-label="畫面"><option value="fall">落下音符</option><option value="both">樂譜＋落下音符</option><option value="sheet">只看樂譜</option></select></div>
+    <div class="grp"><select id="sheetsel" aria-label="畫面"><option value="sheet">樂譜（翻頁）</option><option value="both">樂譜＋落下音符</option><option value="fall">落下音符</option></select></div>
     <div class="grp"><select id="kbsel" aria-label="鍵盤範圍"><option value="auto">鍵盤：自動</option><option value="61">鍵盤：61 鍵</option><option value="88">鍵盤：88 鍵</option></select></div>
     <div class="grp"><select id="labels" aria-label="音名顯示"><option value="name">音名 C D E</option><option value="sol">唱名 Do Re Mi</option><option value="jian">簡譜 1 2 3</option><option value="none">不顯示</option></select></div>
     <div class="grp">段落循環<button id="la">A</button><button id="lb">B</button><button id="lc">清除</button></div>
@@ -401,17 +401,17 @@ const SONGS={
   L:'C3:4 C3:4 G2:4 C3:4 C3:4 C3:4 G2:4 C3:4'},
  boat:{name:'划船歌',cat:'兒歌',bpb:3,bpm:110,R:'C4:1.5 C4:1.5 C4 D4:0.5 E4:1.5 E4 D4:0.5 E4 F4:0.5 G4:3 C5:0.5 C5:0.5 C5:0.5 G4:0.5 G4:0.5 G4:0.5 E4:0.5 E4:0.5 E4:0.5 C4:0.5 C4:0.5 C4:0.5 G4 F4:0.5 E4 D4:0.5 C4:3',
   L:'C3:3 C3:3 C3:3 C3:3 C3:3 C3:3 G2:3 C3:3'},
- farm:{name:'王老先生有塊地',cat:'兒歌',bpb:4,bpm:110,R:'G4 G4 G4 D4 E4 E4 D4:2 B4 B4 A4 A4 G4:3 D4 G4 G4 G4 D4 E4 E4 D4:2 B4 B4 A4 A4 G4:3 D4:0.5 D4:0.5 G4 G4 G4 D4:0.5 D4:0.5 G4 G4 G4:2 G4:0.5 G4:0.5 G4 G4:0.5 G4:0.5 G4 G4:0.5 G4:0.5 G4:0.5 G4:0.5 G4 G4 G4 G4 G4 D4 E4 E4 D4:2 B4 B4 A4 A4 G4:4',
+ farm:{name:'王老先生有塊地',ks:1,cat:'兒歌',bpb:4,bpm:110,R:'G4 G4 G4 D4 E4 E4 D4:2 B4 B4 A4 A4 G4:3 D4 G4 G4 G4 D4 E4 E4 D4:2 B4 B4 A4 A4 G4:3 D4:0.5 D4:0.5 G4 G4 G4 D4:0.5 D4:0.5 G4 G4 G4:2 G4:0.5 G4:0.5 G4 G4:0.5 G4:0.5 G4 G4:0.5 G4:0.5 G4:0.5 G4:0.5 G4 G4 G4 G4 G4 D4 E4 E4 D4:2 B4 B4 A4 A4 G4:4',
   L:'G2:4 C3:2 G2:2 D3:4 G2:4 G2:4 C3:2 G2:2 D3:4 G2:4 G2:4 G2:4 G2:4 G2:4 G2:4 C3:2 G2:2 D3:4 G2:4'},
  jingle:{name:'鈴兒響叮噹',cat:'節慶',bpb:4,bpm:120,R:'E4 E4 E4:2 E4 E4 E4:2 E4 G4 C4:1.5 D4:0.5 E4:4 F4 F4 F4:1.5 F4:0.5 F4 E4 E4 E4:0.5 E4:0.5 E4 D4 D4 E4 D4:2 G4:2 E4 E4 E4:2 E4 E4 E4:2 E4 G4 C4:1.5 D4:0.5 E4:4 F4 F4 F4:1.5 F4:0.5 F4 E4 E4 E4:0.5 E4:0.5 G4 G4 F4 D4 C4:4',
   L:'C3:4 C3:4 C3:4 C3:4 F3:4 C3:4 G2:4 G2:4 C3:4 C3:4 C3:4 C3:4 F3:4 C3:4 G2:4 C3:4'},
  silent:{name:'平安夜',cat:'節慶',bpb:3,bpm:80,R:'G4:1.5 A4:0.5 G4 E4:3 G4:1.5 A4:0.5 G4 E4:3 D5:2 D5 B4:3 C5:2 C5 G4:3 A4:2 A4 C5:1.5 B4:0.5 A4 G4:1.5 A4:0.5 G4 E4:3 A4:2 A4 C5:1.5 B4:0.5 A4 G4:1.5 A4:0.5 G4 E4:3 D5:2 D5 F5:1.5 D5:0.5 B4 C5:3 E5:3 C5 G4 E4 G4:1.5 F4:0.5 D4 C4:6',
   L:'C3:3 C3:3 C3:3 C3:3 G2:3 G2:3 C3:3 C3:3 F3:3 F3:3 C3:3 C3:3 F3:3 F3:3 C3:3 C3:3 G2:3 G2:3 C3:3 C3:3 C3:3 G2:3 C3:6'},
- auld:{name:'驪歌',cat:'節慶',bpb:4,pick:1,bpm:84,R:'D4 G4:1.5 G4:0.5 G4 B4 A4:1.5 G4:0.5 A4 B4 G4:1.5 G4:0.5 B4 D5 E5:3 E5 D5:1.5 B4:0.5 B4 G4 A4:1.5 G4:0.5 A4 B4:0.5 A4:0.5 G4:1.5 E4:0.5 E4 D4 G4:3',
+ auld:{name:'驪歌',ks:1,cat:'節慶',bpb:4,pick:1,bpm:84,R:'D4 G4:1.5 G4:0.5 G4 B4 A4:1.5 G4:0.5 A4 B4 G4:1.5 G4:0.5 B4 D5 E5:3 E5 D5:1.5 B4:0.5 B4 G4 A4:1.5 G4:0.5 A4 B4:0.5 A4:0.5 G4:1.5 E4:0.5 E4 D4 G4:3',
   L:'R:1 G2:4 D3:4 G2:4 C3:4 G2:4 D3:4 E3:2 C3:2 G2:3'},
  home:{name:'念故鄉（新世界）',cat:'古典',bpb:4,bpm:60,R:'E4:1.5 G4:0.5 G4:2 E4:1.5 D4:0.5 C4:2 D4 E4 G4 E4 D4:4 E4:1.5 G4:0.5 G4:2 E4:1.5 D4:0.5 C4:2 D4 E4 D4:1.5 C4:0.5 C4:4',
   L:'C3:4 C3:4 C3:2 G2:2 G2:4 C3:4 C3:2 F3:2 G2:4 C3:4'},
- minuet:{name:'小步舞曲（G 大調）',cat:'古典',bpb:3,bpm:100,R:'D5 G4:0.5 A4:0.5 B4:0.5 C5:0.5 D5 G4 G4 E5 C5:0.5 D5:0.5 E5:0.5 F#5:0.5 G5 G4 G4 C5 D5:0.5 C5:0.5 B4:0.5 A4:0.5 B4 C5:0.5 B4:0.5 A4:0.5 G4:0.5 F#4 G4:0.5 A4:0.5 B4:0.5 G4:0.5 A4:3 D5 G4:0.5 A4:0.5 B4:0.5 C5:0.5 D5 G4 G4 E5 C5:0.5 D5:0.5 E5:0.5 F#5:0.5 G5 G4 G4 C5 D5:0.5 C5:0.5 B4:0.5 A4:0.5 B4 C5:0.5 B4:0.5 A4:0.5 G4:0.5 A4 B4:0.5 A4:0.5 G4:0.5 F#4:0.5 G4:3',
+ minuet:{name:'小步舞曲（G 大調）',ks:1,cat:'古典',bpb:3,bpm:100,R:'D5 G4:0.5 A4:0.5 B4:0.5 C5:0.5 D5 G4 G4 E5 C5:0.5 D5:0.5 E5:0.5 F#5:0.5 G5 G4 G4 C5 D5:0.5 C5:0.5 B4:0.5 A4:0.5 B4 C5:0.5 B4:0.5 A4:0.5 G4:0.5 F#4 G4:0.5 A4:0.5 B4:0.5 G4:0.5 A4:3 D5 G4:0.5 A4:0.5 B4:0.5 C5:0.5 D5 G4 G4 E5 C5:0.5 D5:0.5 E5:0.5 F#5:0.5 G5 G4 G4 C5 D5:0.5 C5:0.5 B4:0.5 A4:0.5 B4 C5:0.5 B4:0.5 A4:0.5 G4:0.5 A4 B4:0.5 A4:0.5 G4:0.5 F#4:0.5 G4:3',
   L:'G3:3 B2:3 C3:3 B2:3 A2:3 G2:3 D3:3 D3:3 G3:3 B2:3 C3:3 B2:3 A2:3 G2:3 D3:3 G2:3'},
  canon:{name:'卡農（簡易版）',cat:'古典',bpb:4,bpm:72,R:'E5:4 D5:4 C5:4 B4:4 A4:4 G4:4 A4:4 B4:4 C5:4 B4:4 A4:4 G4:4 F4:4 E4:4 F4:4 D4:4',
   L:'C3:4 G2:4 A2:4 E2:4 F2:4 C2:4 F2:4 G2:4 C3:4 G2:4 A2:4 E2:4 F2:4 C2:4 F2:4 G2:4'},
@@ -535,6 +535,7 @@ try{DB=JSON.parse(localStorage.getItem('qinban2')||'null')}catch(e){DB=null}
 if(!DB||!DB.profiles||!DB.profiles.length)DB=defaultDB();
 let MY={};try{MY=JSON.parse(localStorage.getItem('qinban2_songs')||'{}')||{}}catch(e){MY={}}
 const save=()=>{try{localStorage.setItem('qinban2',JSON.stringify(DB))}catch(e){}};
+if(!DB.settings.v3){DB.settings.sheet='sheet';DB.settings.v3=1;save()}
 const saveMy=()=>{try{localStorage.setItem('qinban2_songs',JSON.stringify(MY))}catch(e){msg('平板空間不足，這首歌下次要重新匯入')}};
 const prof=()=>DB.profiles.find(p=>p.id===DB.cur)||DB.profiles[0];
 const pdata=(id=prof().id)=>DB.data[id]||(DB.data[id]={lessons:{},songs:{},days:{}});
@@ -630,7 +631,7 @@ function songNotes(key){
   if(key.startsWith('b:')){const s=SONGS[key.slice(2)];return [...seq(s.R,s.bpm,'R'),...seq(s.L,s.bpm,'L')]}
   const m=MY[key];return m?m.notes.map(a=>({midi:a[0],start:a[1],dur:a[2],hand:a[3],beats:a[4]||0})):[];
 }
-const songMeta=key=>{if(key.startsWith('b:')){const s=SONGS[key.slice(2)];return {spb:60/s.bpm,bpb:s.bpb||4,pick:s.pick||0}}return (MY[key]||{}).meta||null};
+const songMeta=key=>{if(key.startsWith('b:')){const s=SONGS[key.slice(2)];return {spb:60/s.bpm,bpb:s.bpb||4,pick:s.pick||0,ks:s.ks||0}}return (MY[key]||{}).meta||null};
 const lessonMeta=L=>{if(L.song)return songMeta('b:'+L.song);return {spb:60/L.bpm,bpb:4,pick:0}};
 const songLv=key=>{if(key.startsWith('b:'))return LV[key.slice(2)]||2;const m=MY[key];if(!m||!m.notes.length)return 3;const dur=Math.max(...m.notes.map(a=>a[1]+a[2]))||1,d=m.notes.length/dur;return d<1.2?1:d<2?2:d<3?3:d<4.5?4:5};
 const lessonLv=L=>L.song?(LV[L.song]||2):1;
@@ -811,6 +812,66 @@ const parts=[];function burst(m){if(!W)return;const G=geo(),r=G.rect(m),cx=r.x+r
 const pillars=[];
 const PCS=[0,0,1,1,2,3,3,4,4,5,5,6],ACC=[0,1,0,1,0,0,1,0,1,0,1,0];
 const dia=m=>(Math.floor(m/12)-1)*7+PCS[m%12];
+const CLEFG=new Path2D('M10 60C6 63 3 58 7 56C10 54 13 58 12 61L17 -12C18 -18 25 -17 24 -9C23 -1 9 8 6 23C3 37 14 46 22 42C30 38 28 26 19 26C12 26 10 34 15 38');
+const CLEFF=new Path2D('M4 10C3 1 20 -2 23 9C26 22 14 33 1 40');
+function drawClef(k,x,st,gap){const s=gap/10;g.save();g.translate(x,st);g.scale(s,s);g.strokeStyle='#2a1e36';g.fillStyle='#2a1e36';g.lineWidth=2.8;g.lineCap='round';
+  if(k==='G'){g.stroke(CLEFG);g.beginPath();g.arc(8,58,3.4,0,7);g.fill()}else{g.stroke(CLEFF);g.beginPath();g.arc(4,10,3.6,0,7);g.fill();g.beginPath();g.arc(30,5,1.9,0,7);g.arc(30,15,1.9,0,7);g.fill()}g.restore()}
+function drawRest(u,x,st,gap){g.save();g.strokeStyle='#2a1e36';g.fillStyle='#2a1e36';g.lineCap='round';g.lineJoin='round';
+  if(u===4){g.fillRect(x-gap*.6,st+gap,gap*1.2,gap*.5)}
+  else if(u===1){g.lineWidth=gap*.32;g.beginPath();g.moveTo(x-gap*.3,st+gap*.6);g.lineTo(x+gap*.4,st+gap*1.4);g.lineTo(x-gap*.2,st+gap*2.1);g.lineTo(x+gap*.4,st+gap*2.7);g.quadraticCurveTo(x-gap*.5,st+gap*2.5,x-gap*.1,st+gap*3.4);g.stroke()}
+  else{g.beginPath();g.arc(x-gap*.3,st+gap*1.6,gap*.28,0,7);g.fill();g.lineWidth=gap*.2;g.beginPath();g.moveTo(x-gap*.3,st+gap*1.75);g.quadraticCurveTo(x+gap*.2,st+gap*1.8,x+gap*.45,st+gap*1.35);g.lineTo(x-gap*.05,st+gap*3);g.stroke()}
+  g.restore()}
+function drawHead(n,x,st,hd,gap,ks){
+  const d=dia(n.midi),y=hd==='R'?st+(38-d)*gap/2:st+(26-d)*gap/2,rx=gap*.62,ry=gap*.46,pr=practiced(n);
+  const col=n.state===1?'#19a97c':n.state===2?'#b3a6c2':(waiting&&group.includes(n)&&n.state===0)?'#e8338a':pr||mode==='demo'?'#2a1e36':'#9a8aab';
+  g.strokeStyle=col;g.fillStyle=col;g.lineWidth=1.3;
+  const lo2=hd==='R'?30:18,hi2=hd==='R'?38:26,ly=k=>hd==='R'?st+(38-k)*gap/2:st+(26-k)*gap/2;
+  if(d<=lo2-2)for(let k=lo2-2;k>=d;k-=2){g.beginPath();g.moveTo(x-rx*1.7,ly(k));g.lineTo(x+rx*1.7,ly(k));g.stroke()}
+  if(d>=hi2+2)for(let k=hi2+2;k<=d;k+=2){g.beginPath();g.moveTo(x-rx*1.7,ly(k));g.lineTo(x+rx*1.7,ly(k));g.stroke()}
+  if(waiting&&group.includes(n)&&n.state===0){g.save();g.globalAlpha=.25+.2*Math.sin(performance.now()/140);g.beginPath();g.arc(x,y,gap*1.3,0,7);g.fill();g.restore()}
+  const bt=n.beats||0,hollow=bt>=1.9;
+  g.beginPath();g.ellipse(x,y,rx,ry,-.35,0,Math.PI*2);if(hollow){g.lineWidth=2;g.stroke()}else g.fill();
+  if(ACC[n.midi%12]&&!(ks&&n.midi%12===6)){g.font='700 '+Math.round(gap*1.5)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('♯',x-rx*2.3,y)}
+  if(bt&&[0.75,1.5,3,6].includes(bt)){g.beginPath();g.arc(x+rx*1.7,y-gap*.15,gap*.16,0,7);g.fill()}
+  if(!bt||bt<3.9){const mid=hd==='R'?34:22,up=d<mid,sx=up?x+rx-.8:x-rx+.8,ey=up?y-gap*3.4:y+gap*3.4;g.lineWidth=1.4;g.beginPath();g.moveTo(sx,y);g.lineTo(sx,ey);g.stroke();
+    const fl=bt&&bt<=.3?2:bt&&bt<=.6?1:0;for(let i=0;i<fl;i++){const fy=ey+(up?1:-1)*i*gap*.8;g.beginPath();g.moveTo(sx,fy);g.quadraticCurveTo(sx+gap*.9,fy+(up?1:-1)*gap*.9,sx+gap*.6,fy+(up?1:-1)*gap*2);g.stroke()}}
+  if(labels!=='none'){g.fillStyle=n.state===1?'#19a97c':'#7a5d9c';g.font='700 '+Math.round(gap*1.15)+'px "Noto Sans TC",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(label(n.midi),x,hd==='R'?st-gap*1.9:st+gap*5.9)}
+}
+function drawPage(y0,h){
+  const M=META&&META.spb?META:{spb:.5,bpb:4,pick:0},spb=M.spb,bd=M.bpb*spb,ks=M.ks?1:0;
+  const ms=[];let t=0;const p0=(M.pick||0)*spb;if(p0>.01){ms.push([0,p0]);t=p0}while(t<songEnd-.01){ms.push([t,t+bd]);t+=bd}if(!ms.length)ms.push([0,bd]);
+  const hasR=notes.some(n=>n.hand==='R'),hasL=notes.some(n=>n.hand==='L'),two=hasR&&hasL;
+  const unit=two?(labels!=='none'?19.5:17):(labels!=='none'?11.5:9.5),gap=Math.max(7,Math.min(13,W/80,(h-16)/(2*unit)));const sysH=unit*gap;const rows=Math.max(1,Math.floor(h/sysH+.02));
+  const mpr=W>=1000?4:W>=640?3:2,per=rows*mpr;
+  let ci=time<0?0:ms.findIndex(m=>time<m[1]);if(ci<0)ci=ms.length-1;
+  const first=Math.floor(ci/per)*per;
+  g.fillStyle='#fbf5ff';g.fillRect(0,y0,W,h);
+  const extra=(h-rows*sysH)/2;
+  for(let r=0;r<rows;r++){const mi0=first+r*mpr;if(mi0>=ms.length)break;
+    const top=y0+extra+r*sysH+gap*(labels!=='none'?3.6:3),tT=hasR?top:null,bT=two?top+8*gap:(hasL?top:null),sTop=tT??bT,sBot=(bT??tT)+4*gap;
+    const showTS=mi0===0,hw=gap*4.6+ks*gap*1.4+(showTS?gap*2.4:0),xs=12,xe=W-12,mw=(xe-xs-hw)/mpr;
+    g.strokeStyle='#3b2c4d';g.lineWidth=1.1;
+    for(const st of [tT,bT]){if(st==null)continue;for(let i=0;i<5;i++){g.beginPath();g.moveTo(xs,st+i*gap);g.lineTo(xe,st+i*gap);g.stroke()}}
+    g.lineWidth=1.8;g.beginPath();g.moveTo(xs,sTop);g.lineTo(xs,sBot);g.stroke();
+    if(tT!=null)drawClef('G',xs+gap*.5,tT,gap);if(bT!=null)drawClef('F',xs+gap*.6,bT,gap);
+    let hx=xs+gap*4;g.fillStyle='#2a1e36';g.textAlign='center';g.textBaseline='middle';
+    if(ks){g.font='700 '+Math.round(gap*1.8)+'px sans-serif';if(tT!=null)g.fillText('♯',hx+gap*.5,tT);if(bT!=null)g.fillText('♯',hx+gap*.5,bT+gap);hx+=gap*1.4}
+    if(showTS){const ab=M.bpb===1.5?[3,8]:[M.bpb,4];g.font='900 '+Math.round(gap*2.3)+'px "Noto Sans TC",sans-serif';for(const st of [tT,bT]){if(st==null)continue;g.fillText(String(ab[0]),hx+gap,st+gap);g.fillText(String(ab[1]),hx+gap,st+3*gap)}}
+    g.fillStyle='#9a88b0';g.font='700 '+Math.max(10,Math.round(gap*1.1))+'px sans-serif';g.textAlign='left';g.textBaseline='bottom';g.fillText(String(mi0+1),xs+2,sTop-gap*2.6);
+    for(let k=0;k<mpr;k++){const mi=mi0+k;if(mi>=ms.length)break;const s0=ms[mi][0],e0=ms[mi][1],x0=xs+hw+k*mw,x1=x0+mw,pad=gap*1.6,X=tt=>x0+pad+(tt-s0)/(e0-s0)*(mw-pad*2);
+      if(mi===ci){g.fillStyle='rgba(255,61,154,.09)';g.fillRect(x0,sTop-gap*1.6,mw,sBot-sTop+gap*3.2);const tx=X(Math.max(s0,Math.min(e0,time)));g.fillStyle=waiting?'rgba(232,51,138,.85)':'rgba(232,51,138,.55)';g.fillRect(tx-1.5,sTop-gap*1.2,3,sBot-sTop+gap*2.4)}
+      g.strokeStyle='#3b2c4d';g.lineWidth=mi===ms.length-1?3.2:1.2;g.beginPath();g.moveTo(x1,sTop);g.lineTo(x1,sBot);g.stroke();
+      for(const hd of ['R','L']){const st=hd==='R'?tT:bT;if(st==null)continue;
+        const hn=notes.filter(n=>n.hand===hd&&n.start>=s0-.001&&n.start<e0-.001);
+        if(!hn.length){drawRest(4,(x0+x1)/2,st,gap);continue}
+        let c=s0;const restAt=(from,to)=>{let gb=(to-from)/spb,t2=from;while(gb>=.45){const u=gb>=.95?1:.5;drawRest(u,X(t2)+gap*.3,st,gap);t2+=u*spb;gb-=u}};
+        for(const t3 of [...new Set(hn.map(n=>n.start))]){if(t3-c>spb*.45)restAt(c,t3);for(const n of hn)if(n.start===t3)c=Math.max(c,n.start+(n.beats?n.beats*spb:n.dur/.92))}
+        if(e0-c>spb*.45)restAt(c,e0);
+        for(const n of hn)drawHead(n,X(n.start),st,hd,gap,ks)}
+    }
+  }
+  const pages=Math.ceil(ms.length/per);if(pages>1){g.fillStyle='#9a88b0';g.font='700 13px sans-serif';g.textAlign='right';g.textBaseline='bottom';g.fillText('第 '+(Math.floor(ci/per)+1)+' / '+pages+' 頁',W-14,y0+h-6)}
+}
 function drawSheet(y0,h){
   const gap=Math.max(6,Math.min(15,h/18)),tT=y0+(h-16*gap)/2+2*gap,bT=tT+8*gap,px=sheet==='sheet'?190:150,X0=Math.max(70,W*.16),now=performance.now();
   g.fillStyle='#f7f0fc';g.fillRect(0,y0,W,h);
@@ -847,7 +908,7 @@ function draw(){
   if(!W||document.body.dataset.view!=='practice')return;g.setTransform(dpr,0,0,dpr,0,0);
   const G=geo(),{top,kbH,ww}=G,now=performance.now();
   const sh=sheet==='fall'?0:sheet==='sheet'?top:Math.min(260,Math.max(150,top*.45)),fT=sh,pps=(top-fT)/2.6;
-  const bgG=g.createLinearGradient(0,0,0,top);bgG.addColorStop(0,'#1e0740');bgG.addColorStop(1,'#43127a');g.fillStyle=bgG;g.fillRect(0,0,W,H);
+  const bgG=g.createLinearGradient(0,0,0,top);bgG.addColorStop(0,'#1e0740');bgG.addColorStop(1,'#43127a');g.fillStyle=bgG;g.fillRect(0,0,W,H);if(sheet==='sheet')drawPage(0,top);
   if(top-fT>20){
     g.save();g.beginPath();g.rect(0,fT,W,top-fT);g.clip();
     g.fillStyle='rgba(255,255,255,.05)';for(let i=0;i<26;i++){star((i*173)%W,fT+((i*53)%100)/100*(top-fT)*.9+10,2+(i%3));g.fill()}
@@ -901,7 +962,7 @@ function draw(){
 
   for(const k in flash){const f=flash[k],a=1-(now-f.t)/400;if(a<=0){delete flash[k];continue}const r=G.rect(+k);
     if(f.ok){g.globalAlpha=a;g.fillStyle='#6fe3c1';star(r.x+r.w/2,top-18-(1-a)*30,10);g.fill()}else{g.globalAlpha=a*.45;g.fillStyle='#ff5a6e';g.fillRect(r.x,fT,r.w,top-fT)}g.globalAlpha=1}
-  if(sh){g.save();g.shadowBlur=0;g.globalAlpha=1;drawSheet(0,sh);g.restore()}
+  if(sh&&sheet!=='sheet'){g.save();g.shadowBlur=0;g.globalAlpha=1;drawSheet(0,sh);g.restore()}
   g.textBaseline='top';g.textAlign='center';g.font='700 17px "Noto Sans TC",sans-serif';
   const hy=sh&&sheet==='sheet'?null:fT+12;
   if(waiting&&group.length){const t='等你彈：'+group.filter(n=>n.state===0).map(n=>labels==='none'||labels==='jian'?NAMES[n.midi%12]+(Math.floor(n.midi/12)-1):label(n.midi)).join(' + ');
