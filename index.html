@@ -278,6 +278,11 @@ body[data-view=quiz] #quiz{display:flex}
 #qkb .good{background:#2fe6a8!important;box-shadow:0 0 18px #2fe6a8}#qkb .bad{background:#ff4d5e!important}
 .qsp{position:absolute;left:50%;top:45%;width:10px;height:10px;border-radius:50%;animation:qsp .8s ease-out forwards;pointer-events:none}
 @keyframes qsp{to{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}
+#pv img{width:100%;display:block;margin:0 0 10px;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+#pv{max-height:60vh;overflow:auto}
+#printArea{display:none}
+@page{size:A4;margin:0}
+@media print{body{overflow:visible!important;background:#fff!important;height:auto!important}body>*{display:none!important}#printArea{display:block!important}#printArea img{width:100%;display:block;page-break-after:always;break-after:page}}
 </style>
 </head>
 <body data-view="home">
@@ -337,6 +342,7 @@ body[data-view=quiz] #quiz{display:flex}
     <span class="free-only"><select id="libsel" aria-label="歌曲"></select></span>
     <button id="tgl" aria-label="顯示設定">⚙ 設定</button>
     <button id="anbtn">樂理</button>
+    <button id="prbtn">列印樂譜</button>
     <button id="connect">連接電子琴</button><span id="mstat">未連接（也可以點螢幕琴鍵）</span>
   </header>
   <div class="bar shut" id="ctlbar">
@@ -414,6 +420,13 @@ body[data-view=quiz] #quiz{display:flex}
   <h2 id="atitle"></h2><div class="tqbody" id="abody"></div>
   <div class="row" style="margin-top:12px"><button class="pri" id="aclose">知道了</button></div>
 </div></div>
+<div class="modal" id="pmodal" hidden><div class="card wide">
+  <h2>A4 樂譜預覽</h2>
+  <p>按「列印／存成 PDF」後，在列印畫面選印表機，或選「<b>儲存為 PDF</b>」存到平板。</p>
+  <div id="pv"></div>
+  <div class="row" style="margin-top:12px"><button id="pclose">關閉</button><button class="pri" id="pgo">列印／存成 PDF</button></div>
+</div></div>
+<div id="printArea"></div>
 <div class="msg" id="msg" hidden></div>
 <input id="file" type="file" accept=".mid,.midi,audio/midi,audio/x-midi" hidden>
 
@@ -748,6 +761,27 @@ $('qback').addEventListener('click',()=>{QZ=null;tab='theory';document.body.data
 $('qagain').addEventListener('click',()=>startQuiz(QZ.i));
 $('qkb').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-m]');if(!b)return;e.preventDefault();ac();noteOn(+b.dataset.m,.8,true)});
 $('anbtn').addEventListener('click',()=>{if(!ctxL)return;const A=analyze(ORIG,META);$('atitle').innerHTML=esc(ctxL.name)+'<br>'+lvBadge(A.lv);$('abody').innerHTML='<table class="tq">'+A.rows.map(r=>'<tr><th>'+esc(r[0])+'</th><td>'+esc(r[1])+(r[2]?' <span class="tqref" data-tl="'+(parseInt(r[2].slice(2))-1)+'">'+esc(r[2])+'</span>':'')+'</td></tr>').join('')+'</table><div class="unit" style="--uc:#2fe6a8;margin-top:14px">練習建議</div><ul>'+A.tips.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>';if(playing)toggle();$('amod').hidden=false});
+/* ---- print A4 ---- */
+function printSheet(){
+  if(!N){return}if(playing)toggle();
+  const PW=794,PH=1123,SC=2,sv={g,W,H,time},imgs=[];
+  PRINTING=true;time=-1;
+  try{let p=0,pages=1;do{const c=document.createElement('canvas');c.width=PW*SC;c.height=PH*SC;g=c.getContext('2d');W=PW;H=PH;g.setTransform(SC,0,0,SC,0,0);
+      g.fillStyle='#fff';g.fillRect(0,0,PW,PH);
+      pages=drawPage(70,PH-120,{page:p});
+      g.fillStyle='#111';g.textAlign='center';g.textBaseline='alphabetic';
+      if(p===0){g.font='800 26px "Noto Sans TC",sans-serif';g.fillText(ctxL?ctxL.name:'',PW/2,44)}
+      else{g.font='700 14px "Noto Sans TC",sans-serif';g.fillText(ctxL?ctxL.name:'',PW/2,40)}
+      g.font='500 12px "Noto Sans TC",sans-serif';g.textAlign='right';
+      if(p===0&&TR){const k0=detectKey(ORIG),k1=((k0+TR)%12+12)%12;g.fillText('移調：'+KEYN[k0]+' 大調 → '+KEYN[k1]+' 大調（個人練習用）',PW-40,62)}
+      g.textAlign='center';g.fillText('第 '+(p+1)+' / '+pages+' 頁',PW/2,PH-24);
+      imgs.push(c.toDataURL('image/png'));p++}while(p<pages&&p<60)}
+  finally{PRINTING=false;g=sv.g;W=sv.W;H=sv.H;time=sv.time}
+  const html=imgs.map(u=>'<img src="'+u+'" alt="樂譜">').join('');$('printArea').innerHTML=html;$('pv').innerHTML=html;$('pmodal').hidden=false;
+}
+$('prbtn').addEventListener('click',printSheet);
+$('pclose').addEventListener('click',()=>$('pmodal').hidden=true);
+$('pgo').addEventListener('click',()=>{try{window.print()}catch(e){msg('這裡不能列印，請用 GitHub 網址的琴伴')}});
 /* rename my song */
 let renKey=null;
 $('rcancel').addEventListener('click',()=>$('rmod').hidden=true);
@@ -937,7 +971,7 @@ function step(){
 }
 
 /* ---------- drawing ---------- */
-const cv=$('cv'),g=cv.getContext('2d');let W=0,H=0,dpr=1;
+const cv=$('cv');let g=cv.getContext('2d'),W=0,H=0,dpr=1,PRINTING=false;
 function resize(){dpr=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr}
 const stageRO=new ResizeObserver(resize);stageRO.observe($('stage'));
 function geo(){const whites=[];for(let m=lo;m<=hi;m++)if(!isBlack(m))whites.push(m);
@@ -978,31 +1012,46 @@ function drawRest(u,x,st,gap){g.save();g.strokeStyle='#2a1e36';g.fillStyle='#2a1
   else if(u===1){g.lineWidth=gap*.32;g.beginPath();g.moveTo(x-gap*.3,st+gap*.6);g.lineTo(x+gap*.4,st+gap*1.4);g.lineTo(x-gap*.2,st+gap*2.1);g.lineTo(x+gap*.4,st+gap*2.7);g.quadraticCurveTo(x-gap*.5,st+gap*2.5,x-gap*.1,st+gap*3.4);g.stroke()}
   else{g.beginPath();g.arc(x-gap*.3,st+gap*1.6,gap*.28,0,7);g.fill();g.lineWidth=gap*.2;g.beginPath();g.moveTo(x-gap*.3,st+gap*1.75);g.quadraticCurveTo(x+gap*.2,st+gap*1.8,x+gap*.45,st+gap*1.35);g.lineTo(x-gap*.05,st+gap*3);g.stroke()}
   g.restore()}
-function drawHead(n,x,st,hd,gap,ks){
+function drawHead(n,x,st,hd,gap,ks,o){o=o||{};
   const d=dia(n.midi),y=hd==='R'?st+(38-d)*gap/2:st+(26-d)*gap/2,rx=gap*.62,ry=gap*.46,pr=practiced(n);
-  const col=n.state===1?'#19a97c':n.state===2?'#b3a6c2':(waiting&&group.includes(n)&&n.state===0)?'#e8338a':pr||mode==='demo'?'#2a1e36':'#9a8aab';
+  const col=PRINTING?'#111':n.state===1?'#19a97c':n.state===2?'#b3a6c2':(waiting&&group.includes(n)&&n.state===0)?'#e8338a':pr||mode==='demo'?'#2a1e36':'#9a8aab';
   g.strokeStyle=col;g.fillStyle=col;g.lineWidth=1.3;
   const lo2=hd==='R'?30:18,hi2=hd==='R'?38:26,ly=k=>hd==='R'?st+(38-k)*gap/2:st+(26-k)*gap/2;
   if(d<=lo2-2)for(let k=lo2-2;k>=d;k-=2){g.beginPath();g.moveTo(x-rx*1.7,ly(k));g.lineTo(x+rx*1.7,ly(k));g.stroke()}
   if(d>=hi2+2)for(let k=hi2+2;k<=d;k+=2){g.beginPath();g.moveTo(x-rx*1.7,ly(k));g.lineTo(x+rx*1.7,ly(k));g.stroke()}
-  if(waiting&&group.includes(n)&&n.state===0){g.save();g.globalAlpha=.25+.2*Math.sin(performance.now()/140);g.beginPath();g.arc(x,y,gap*1.3,0,7);g.fill();g.restore()}
+  if(!PRINTING&&waiting&&group.includes(n)&&n.state===0){g.save();g.globalAlpha=.25+.2*Math.sin(performance.now()/140);g.beginPath();g.arc(x,y,gap*1.3,0,7);g.fill();g.restore()}
   const bt=n.beats||0,hollow=bt>=1.9;
   g.beginPath();g.ellipse(x,y,rx,ry,-.35,0,Math.PI*2);if(hollow){g.lineWidth=2;g.stroke()}else g.fill();
   if(ACC[n.midi%12]&&!(ks&&n.midi%12===6)){g.font='700 '+Math.round(gap*1.5)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('♯',x-rx*2.3,y)}
   if(bt&&[0.75,1.5,3,6].includes(bt)){g.beginPath();g.arc(x+rx*1.7,y-gap*.15,gap*.16,0,7);g.fill()}
-  if(!bt||bt<3.9){const mid=hd==='R'?34:22,up=d<mid,sx=up?x+rx-.8:x-rx+.8,ey=up?y-gap*3.4:y+gap*3.4;g.lineWidth=1.4;g.beginPath();g.moveTo(sx,y);g.lineTo(sx,ey);g.stroke();
+  if(!o.noStem&&(!bt||bt<3.9)){const mid=hd==='R'?34:22,up=d<mid,sx=up?x+rx-.8:x-rx+.8,ey=up?y-gap*3.4:y+gap*3.4;g.lineWidth=1.4;g.beginPath();g.moveTo(sx,y);g.lineTo(sx,ey);g.stroke();
     const fl=bt&&bt<=.3?2:bt&&bt<=.6?1:0;for(let i=0;i<fl;i++){const fy=ey+(up?1:-1)*i*gap*.8;g.beginPath();g.moveTo(sx,fy);g.quadraticCurveTo(sx+gap*.9,fy+(up?1:-1)*gap*.9,sx+gap*.6,fy+(up?1:-1)*gap*2);g.stroke()}}
-  if(labels!=='none'){g.fillStyle=n.state===1?'#19a97c':'#7a5d9c';g.font='700 '+Math.round(gap*1.15)+'px "Noto Sans TC",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(label(n.midi),x,hd==='R'?st-gap*1.9:st+gap*5.9)}
+  if(!o.noLabel&&labels!=='none'){g.fillStyle=PRINTING?'#444':n.state===1?'#19a97c':'#7a5d9c';g.font='700 '+Math.round(gap*1.15)+'px "Noto Sans TC",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(label(n.midi),x,hd==='R'?Math.min(st-gap*1.9,y-gap*(d<34?2:4.4)):Math.max(st+gap*5.9,y+gap*(d<22?4.4:2)))}
 }
-function drawPage(y0,h){
+function drawChords(hn,X,st,hd,gap,ks){
+  const by={};for(const n of hn)(by[n.start]=by[n.start]||[]).push(n);
+  const yOf=m=>hd==='R'?st+(38-dia(m))*gap/2:st+(26-dia(m))*gap/2,mid=hd==='R'?34:22,rx=gap*.62;
+  for(const k in by){const grp=by[k].sort((a,b)=>a.midi-b.midi),x=X(grp[0].start);
+    if(grp.length===1){drawHead(grp[0],x,st,hd,gap,ks);continue}
+    let prevD=-99,sh=false;const ds=grp.map(n=>dia(n.midi));
+    grp.forEach((n,i)=>{const d=ds[i];sh=(d-prevD===1&&!sh);prevD=d;drawHead(n,x+(sh?rx*1.9:0),st,hd,gap,ks,{noStem:true,noLabel:true})});
+    const bt=Math.min(...grp.map(n=>n.beats||0)),avg=ds.reduce((a,b)=>a+b,0)/ds.length,up=avg<mid,yLo=yOf(grp[0].midi),yHi=yOf(grp[grp.length-1].midi);
+    const col=PRINTING?'#111':'#2a1e36';g.strokeStyle=col;g.lineWidth=1.4;
+    if(!bt||bt<3.9){const sx=up?x+rx-.8:x-rx+.8,y1=up?yLo:yHi,ey=up?yHi-gap*3.4:yLo+gap*3.4;g.beginPath();g.moveTo(sx,y1);g.lineTo(sx,ey);g.stroke();
+      const fl=bt&&bt<=.3?2:bt&&bt<=.6?1:0;for(let i=0;i<fl;i++){const fy=ey+(up?1:-1)*i*gap*.8;g.beginPath();g.moveTo(sx,fy);g.quadraticCurveTo(sx+gap*.9,fy+(up?1:-1)*gap*.9,sx+gap*.6,fy+(up?1:-1)*gap*2);g.stroke()}}
+    if(labels!=='none'){g.fillStyle=PRINTING?'#444':'#7a5d9c';g.font='700 '+Math.round(gap*1.05)+'px "Noto Sans TC",sans-serif';g.textAlign='center';g.textBaseline='middle';
+      if(hd==='R')g.fillText(label(grp[grp.length-1].midi),x,Math.min(st-gap*1.9,yHi-gap*(up?4.4:2)));
+      else g.fillText(label(grp[0].midi),x,Math.max(st+gap*5.9,yLo+gap*(up?2:4.4)))}
+  }}
+function drawPage(y0,h,op){
   const M=META&&META.spb?META:{spb:.5,bpb:4,pick:0},spb=M.spb,bd=M.bpb*spb,ks=M.ks?1:0;
   const ms=[];let t=0;const p0=(M.pick||0)*spb;if(p0>.01){ms.push([0,p0]);t=p0}while(t<songEnd-.01){ms.push([t,t+bd]);t+=bd}if(!ms.length)ms.push([0,bd]);
   const hasR=notes.some(n=>n.hand==='R'),hasL=notes.some(n=>n.hand==='L'),two=hasR&&hasL;
   const unit=two?(labels!=='none'?19.5:17):(labels!=='none'?11.5:9.5),gap=Math.max(7,Math.min(13,W/80,(h-16)/(2*unit)));const sysH=unit*gap;const rows=Math.max(1,Math.floor(h/sysH+.02));
   const mpr=W>=1000?4:W>=640?3:2,per=rows*mpr;
   let ci=time<0?0:ms.findIndex(m=>time<m[1]);if(ci<0)ci=ms.length-1;
-  const first=Math.floor(ci/per)*per;
-  g.fillStyle='#fbf5ff';g.fillRect(0,y0,W,h);
+  let first=Math.floor(ci/per)*per;if(op){first=op.page*per;ci=-1}
+  g.fillStyle=op?'#fff':'#fbf5ff';g.fillRect(0,y0,W,h);
   const extra=(h-rows*sysH)/2;
   for(let r=0;r<rows;r++){const mi0=first+r*mpr;if(mi0>=ms.length)break;
     const top=y0+extra+r*sysH+gap*(labels!=='none'?3.6:3),tT=hasR?top:null,bT=two?top+8*gap:(hasL?top:null),sTop=tT??bT,sBot=(bT??tT)+4*gap;
@@ -1024,10 +1073,10 @@ function drawPage(y0,h){
         let c=s0;const restAt=(from,to)=>{let gb=(to-from)/spb,t2=from;while(gb>=.45){const u=gb>=.95?1:.5;drawRest(u,X(t2)+gap*.3,st,gap);t2+=u*spb;gb-=u}};
         for(const t3 of [...new Set(hn.map(n=>n.start))]){if(t3-c>spb*.45)restAt(c,t3);for(const n of hn)if(n.start===t3)c=Math.max(c,n.start+(n.beats?n.beats*spb:n.dur/.92))}
         if(e0-c>spb*.45)restAt(c,e0);
-        for(const n of hn)drawHead(n,X(n.start),st,hd,gap,ks)}
+        drawChords(hn,X,st,hd,gap,ks)}
     }
   }
-  const pages=Math.ceil(ms.length/per);if(pages>1){g.fillStyle='#9a88b0';g.font='700 13px sans-serif';g.textAlign='right';g.textBaseline='bottom';g.fillText('第 '+(Math.floor(ci/per)+1)+' / '+pages+' 頁',W-14,y0+h-6)}
+  const pages=Math.ceil(ms.length/per);if(op)return pages;if(pages>1){g.fillStyle='#9a88b0';g.font='700 13px sans-serif';g.textAlign='right';g.textBaseline='bottom';g.fillText('第 '+(Math.floor(ci/per)+1)+' / '+pages+' 頁',W-14,y0+h-6)}
 }
 function drawSheet(y0,h){
   const gap=Math.max(6,Math.min(15,h/18)),tT=y0+(h-16*gap)/2+2*gap,bT=tT+8*gap,px=sheet==='sheet'?190:150,X0=Math.max(70,W*.16),now=performance.now();
