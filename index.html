@@ -444,7 +444,7 @@ body.th-dark .bars{background:#0d0a07;border-color:#3a2a1c}body.th-dark .bars i{
     <div class="grp"><select id="sheetsel" aria-label="畫面"><option value="sheet">樂譜（翻頁）</option><option value="both">樂譜＋落下音符</option><option value="fall">落下音符</option></select></div>
     <div class="grp"><select id="kbsel" aria-label="鍵盤範圍"><option value="auto">鍵盤：自動</option><option value="61">鍵盤：61 鍵</option><option value="88">鍵盤：88 鍵</option></select></div>
     <div class="grp"><select id="labels" aria-label="音名顯示"><option value="name">音名 C D E</option><option value="sol">唱名 Do Re Mi</option><option value="jian">簡譜 1 2 3</option><option value="none">不顯示</option></select></div>
-    <div class="grp">移調<button id="trdn" aria-label="降半音">－</button><b id="trv">0</b><button id="trup" aria-label="升半音">＋</button><button id="trc">移到 C 大調</button><span id="trk"></span></div>
+    <div class="grp">移調<button id="trdn" aria-label="降半音">－</button><b id="trv">0</b><button id="trup" aria-label="升半音">＋</button><button id="trc">移到 C 大調</button><span id="trk"></span><button id="cpos" title="照課本：C 大調、右手在中央 Do、左手在低音 Do">中央Do 位置：開</button></div>
     <div class="grp">段落循環<button id="la">A</button><button id="lb">B</button><button id="lc">清除</button></div>
     <div class="grp">音色：<b id="sndst">合成音</b><button id="sndre">重新載入鋼琴音色</button></div>
     <label class="chk"><input id="mout" type="checkbox">示範音由電子琴發出</label>
@@ -690,6 +690,7 @@ if(!DB||!DB.profiles||!DB.profiles.length)DB=defaultDB();
 let MY={};try{MY=JSON.parse(localStorage.getItem('qinban2_songs')||'{}')||{}}catch(e){MY={}}
 const save=()=>{try{localStorage.setItem('qinban2',JSON.stringify(DB))}catch(e){}};
 for(const pp of DB.profiles)if(!pp.theme)pp.theme=pp.name==='Artemis'?'gold':'candy';
+if(!DB.settings.v7){if(DB.settings.tr)for(const k in DB.settings.tr)if(!DB.settings.tr[k])delete DB.settings.tr[k];DB.settings.v7=1}
 if(!DB.settings.v6){for(const pp of DB.profiles)pp.labels='sol';DB.settings.labels='sol';DB.settings.v6=1}
 if(!DB.settings.v5){for(const pp of DB.profiles){if(pp.labels==null)pp.labels=pp.name==='宸羽'?'sol':(DB.settings.labels||'name')}DB.settings.v5=1}
 if(!DB.settings.v4){for(const pp of DB.profiles)if(pp.name==='Artemis')pp.theme='dark';DB.settings.v4=1}
@@ -712,7 +713,7 @@ function renderHome(){applyTheme();
   const totalStars=Object.values(pd.lessons).reduce((a,l)=>a+(l.stars||0),0);
   const nextI=FLAT.findIndex((l,i)=>unlocked(i)&&lessonStars(l.id)<2);
   $('hello').textContent=pct>=1?P.name+'，今天的目標完成了！':P.name+'，今天也來練一下吧';
-  $('hint').textContent=nextI>=0?'下一關：'+FLAT[nextI].title:'所有關卡都過關了，去歌曲庫挑戰新歌吧！';
+  $('hint').textContent=nextI>=0?'下一關：'+STL(FLAT[nextI].title):'所有關卡都過關了，去歌曲庫挑戰新歌吧！';
   $('chips').innerHTML='<div class="chip"><b>'+streak()+'</b><span>連續天數</span></div><div class="chip"><b>'+totalStars+'</b><span>星星</span></div>';
   for(const b of $('tabs').querySelectorAll('[data-t]'))b.classList.toggle('on',b.dataset.t===tab);
   const pane=$('pane');
@@ -913,7 +914,13 @@ function detectKey(list){const P=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3
 const keyNm=k=>KEYMIN?MINN[((k%12)+12)%12]+' 小調':KEYN[((k%12)+12)%12]+' 大調';
 function trLabel(){const k0=detectKey(ORIG),k1=((k0+TR)%12+12)%12;$('trv').textContent=(TR>0?'+':'')+TR;$('trk').textContent=keyNm(k0)+' → '+keyNm(k1)}
 function setTR(v){TR=Math.max(-12,Math.min(12,v));DB.settings.tr=DB.settings.tr||{};if(ctxL)DB.settings.tr[ctxL.key]=TR;save();const keep=time;loadNotes(ORIG,META,true);resetStats();seek(Math.max(0,keep),0);trLabel()}
-function loadNotes(list,meta,keepTR){META=meta||null;ORIG=list.map(n=>({midi:n.midi,start:n.start,dur:n.dur,hand:n.hand,beats:n.beats}));if(!keepTR)TR=(DB.settings.tr&&ctxL&&DB.settings.tr[ctxL.key])||0;list=ORIG.map(n=>({...n,midi:Math.max(21,Math.min(108,n.midi+TR))}));if(meta&&TR)META={...meta,ks:0};setTimeout(trLabel,0);
+let HO={R:0,L:0};const cposOn=()=>DB.settings.cpos!==false&&!(ctxL&&/^l:/.test(ctxL.key));
+function loadNotes(list,meta,keepTR){META=meta||null;ORIG=list.map(n=>({midi:n.midi,start:n.start,dur:n.dur,hand:n.hand,beats:n.beats}));
+  if(!keepTR){const sv=DB.settings.tr&&ctxL?DB.settings.tr[ctxL.key]:undefined;if(sv!=null)TR=sv;else if(cposOn()&&ORIG.length){const k=detectKey(ORIG);let f=(12-k)%12;if(f>6)f-=12;TR=f}else TR=0}
+  HO={R:0,L:0};if(cposOn()){const med=a=>{a=a.slice().sort((x,y)=>x-y);return a[a.length>>1]};const R=ORIG.filter(n=>n.hand!=='L').map(n=>n.midi+TR),L=ORIG.filter(n=>n.hand==='L').map(n=>n.midi+TR);
+    if(R.length)HO.R=Math.round((65-med(R))/12)*12;if(L.length)HO.L=Math.round((50-med(L))/12)*12;
+    if(R.length&&L.length&&(med(R)+HO.R)-(med(L)+HO.L)<9)HO={R:0,L:0}}
+  list=ORIG.map(n=>({...n,midi:Math.max(21,Math.min(108,n.midi+TR+(n.hand==='L'?HO.L:HO.R)))}));if(meta&&TR)META={...meta,ks:0};setTimeout(trLabel,0);
   notes=list.map(n=>({...n,state:0,played:false})).sort((a,b)=>a.start-b.start||a.midi-b.midi);N=notes.length;
   songEnd=N?Math.max(...notes.map(n=>n.start+n.dur)):0;
   let mn=Math.min(60,...notes.map(n=>n.midi))-1,mx=Math.max(64,...notes.map(n=>n.midi))+1;
@@ -1358,7 +1365,9 @@ $('hand').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;h
 $('speed').addEventListener('input',e=>{speed=e.target.value/100;$('spv').textContent=e.target.value+'%';$('spv2').textContent=e.target.value+'%';freeSave()});
 function nudge(d){const v=Math.max(30,Math.min(150,Math.round(speed*100)+d));speed=v/100;syncCtl();freeSave();const b=$('spv2');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}
 $('spdn').addEventListener('click',()=>nudge(-10));$('spup').addEventListener('click',()=>nudge(10));
-$('trdn').addEventListener('click',()=>setTR(TR-1));$('trup').addEventListener('click',()=>setTR(TR+1));
+$('trdn').addEventListener('click',()=>setTR(TR-1));
+function cposBtn(){$('cpos').textContent='中央Do 位置：'+(DB.settings.cpos!==false?'開':'關');$('cpos').classList.toggle('on',DB.settings.cpos!==false)}
+$('cpos').addEventListener('click',()=>{DB.settings.cpos=DB.settings.cpos===false;if(DB.settings.tr&&ctxL)delete DB.settings.tr[ctxL.key];save();cposBtn();const keep=time;loadNotes(ORIG,META);resetStats();seek(Math.max(0,keep),0);msg(DB.settings.cpos!==false?'已照課本：C 大調，右手在中央 Do、左手在低音 Do':'已回到原本的調和音域')});cposBtn();$('trup').addEventListener('click',()=>setTR(TR+1));
 $('trc').addEventListener('click',()=>{const k=detectKey(ORIG);let sft=(12-k)%12;if(sft>6)sft-=12;setTR(sft);msg((KEYMIN?'已移到 A 小調（調號跟 C 大調一樣，沒有升降）':'已移到 C 大調')+'（'+(sft>0?'升 ':'降 ')+Math.abs(sft)+' 個半音）')});
 $('kbsel').addEventListener('change',e=>{DB.settings.kb=e.target.value;save();const keep=time;loadNotes(ORIG,META,true);resetStats();seek(Math.max(0,keep),0)});
 $('sheetsel').addEventListener('change',e=>{sheet=e.target.value;DB.settings.sheet=sheet;save()});
