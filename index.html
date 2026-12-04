@@ -413,7 +413,7 @@ body.th-dark .bars{background:#0d0a07;border-color:#3a2a1c}body.th-dark .bars i{
   <div id="sky" aria-hidden="true"></div>
   <div class="moon" aria-hidden="true"></div><svg class="bigcircle" aria-hidden="true"><use href="#halo"/></svg><div class="bats" aria-hidden="true"><svg style="top:8%;animation-duration:38s;animation-delay:-0s" viewBox="0 0 40 20"><use href="#batsil"/></svg><svg style="top:14%;animation-duration:46s;animation-delay:-12s" viewBox="0 0 40 20"><use href="#batsil"/></svg><svg style="top:22%;animation-duration:52s;animation-delay:-25s" viewBox="0 0 40 20"><use href="#batsil"/></svg><svg style="top:6%;animation-duration:60s;animation-delay:-33s" viewBox="0 0 40 20"><use href="#batsil"/></svg><svg style="top:30%;animation-duration:44s;animation-delay:-8s" viewBox="0 0 40 20"><use href="#batsil"/></svg><svg style="top:18%;animation-duration:70s;animation-delay:-40s" viewBox="0 0 40 20"><use href="#batsil"/></svg></div>
   <div class="top">
-    <div class="logo"><svg width="46" height="42" class="bob"><use href="#bat"/></svg><div>琴伴<small>和音音一起練琴 · 版本 23</small></div></div>
+    <div class="logo"><svg width="46" height="42" class="bob"><use href="#bat"/></svg><div>琴伴<small>和音音一起練琴 · 版本 24</small></div></div>
     <div class="prof" id="profs"></div>
     <button id="connect1">連接電子琴</button>
   </div>
@@ -1160,6 +1160,14 @@ function labTxt(g,m,x,y){g.save();if(labels==='sol'&&g.fillStyle!=='#ffffff')g.f
   const fm=g.font.match(/(\d+(?:\.\d+)?)px/),fs=fm?+fm[1]:12,bl=g.textBaseline,cy=bl==='bottom'||bl==='alphabetic'?y-fs*.42:bl==='top'?y+fs*.5:y;
   const r=Math.max(2,fs*.16);g.beginPath();for(let i=0;i<Math.abs(o);i++){const yy=o>0?cy-fs*.74-i*r*2.7:cy+fs*.74+i*r*2.7;g.moveTo(x+r,yy);g.arc(x,yy,r,0,7)}g.fill();g.restore()}
 const label=m=>labels==='none'?'':labels==='jian'?JIAN[m%12]+(m>=72?'˙':m<60?'.':''):(labels==='sol'?SOL:(isFlatKey()?FLN:NAMES))[m%12]+(labels==='name'&&m%12===0?(Math.floor(m/12)-1):'');
+function handIcon(x,y,s,left,col,t){g.save();g.translate(x,y);if(left)g.scale(-1,1);g.rotate(Math.sin(t/180)*.12);
+  g.lineWidth=Math.max(1.5,s*.09);g.strokeStyle=col;g.fillStyle='#fff';g.shadowColor='rgba(0,0,0,.25)';g.shadowBlur=4;
+  const f=[[-.33,-.62,.17,.5],[-.12,-.75,.18,.6],[.1,-.7,.18,.55],[.3,-.55,.16,.42]];
+  for(const [fx,fy,fw,fh] of f){rr(s*(fx-fw/2),s*fy,s*fw,s*fh,s*fw/2);g.fill();g.stroke()}
+  g.save();g.translate(-s*.42,s*.02);g.rotate(-.75);rr(-s*.09,-s*.32,s*.18,s*.42,s*.09);g.fill();g.stroke();g.restore();
+  g.beginPath();g.ellipse(0,s*.1,s*.42,s*.38,0,0,7);g.fill();g.shadowBlur=0;g.stroke();
+  g.fillStyle='rgba(255,120,160,.55)';g.beginPath();g.arc(-s*.22,s*.2,s*.07,0,7);g.arc(s*.22,s*.2,s*.07,0,7);g.fill();
+  if(left)g.scale(-1,1);g.fillStyle=col;g.font='900 '+Math.round(s*.42)+'px "Noto Sans TC",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(left?'左':'右',0,s*.08);g.restore()}
 function rr(x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 function star(x,y,r){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rad=i%2?r*.45:r;g.lineTo(x+Math.cos(a)*rad,y+Math.sin(a)*rad)}g.closePath()}
 let HC={R:'#ff3d9a',L:'#1fa8ff'},HL={R:'#ff2e93',L:'#14a0ff'},BG=['#1e0740','#43127a'],PAPER='#fbf5ff',THEME='candy';
@@ -1343,6 +1351,7 @@ function draw(){
   const keyCol=m=>{const p=pressed.get(m);if(p)return p.ok===true?'#2fe6a8':p.ok===false?'#ff4d5e':'#ffd23f';
     if(waiting){const w=group.find(n=>n.midi===m&&n.state===0);if(w){const a=.55+.45*Math.sin(now/140);return hx(HC[w.hand],a)}}
     const a=autoOn[m];if(a&&a.until>now)return HL[a.hand]||HL.R;return null};
+  const keyHand=m=>{if(pressed.get(m))return null;if(waiting){const w=group.find(n=>n.midi===m&&n.state===0);if(w)return w.hand}const a=autoOn[m];if(a&&a.until>now)return a.hand||'R';return null};
   g.textAlign='center';g.textBaseline='bottom';g.font='700 '+Math.max(10,Math.min(14,ww*.42))+'px "Noto Sans TC",sans-serif';
   const wg=g.createLinearGradient(0,top,0,H);wg.addColorStop(0,'#ffffff');wg.addColorStop(.85,'#f3eafb');wg.addColorStop(1,'#d9cbe8');
   const bg2=g.createLinearGradient(0,top,0,top+kbH*.62);bg2.addColorStop(0,'#1a1222');bg2.addColorStop(.8,'#3a2b4a');bg2.addColorStop(1,'#4b3a5e');
@@ -1353,6 +1362,7 @@ function draw(){
       const fs2=Math.max(9,Math.min(14,ww*.4)),t=m===60?'中央':OGn(m);g.font='900 '+fs2+'px "Noto Sans TC",sans-serif';const tw=g.measureText(t).width+8,cx=r.x+Math.max(tw/2+2,ww*.5),cy=top+kbH*.62+fs2*.9;
       g.globalAlpha=.95;rr(cx-tw/2,cy-fs2*.75,tw,fs2*1.5,fs2*.5);g.fill();g.globalAlpha=1;g.fillStyle='#fff';g.textBaseline='middle';g.fillText(t,cx,cy)}g.restore()}
   for(let m=lo;m<=hi;m++)if(isBlack(m)){const r=G.rect(m),c=keyCol(m);g.fillStyle=c||bg2;if(c){g.shadowColor=c;g.shadowBlur=14}rr(r.x,top,r.w,kbH*.62,5);g.fill();g.shadowBlur=0;if(!c){g.fillStyle='rgba(255,255,255,.12)';rr(r.x+r.w*.2,top+2,r.w*.6,kbH*.5,3);g.fill()}}
+  {const hs=Math.max(20,Math.min(44,ww*1.3));for(let m=lo;m<=hi;m++){const hd=keyHand(m);if(!hd)continue;const r=G.rect(m),bk=isBlack(m);const cx=r.x+r.w/2,cy=top+kbH*.62-hs*.75-(bk?0:Math.abs(Math.sin(now/220))*hs*.12);handIcon(cx,cy,hs,hd==='L',HC[hd]||HC.R,now)}}
   for(let i=parts.length-1;i>=0;i--){const q=parts[i],a=(now-q.t)/1000,L=q.life||1.1;if(a>L){parts.splice(i,1);continue}if(a<0)continue;const f=1-a/L;g.globalAlpha=Math.max(0,f);g.fillStyle=q.c;g.strokeStyle=q.c;
     if(q.k==='bub'){const x=q.x+q.vx*a+Math.sin(a*5+q.ph)*10,y=q.y+q.vy*a,rr2=q.r*(1+a*.4);g.lineWidth=2;g.beginPath();g.arc(x,y,rr2,0,7);g.globalAlpha=f*.25;g.fill();g.globalAlpha=f*.9;g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(x-rr2*.35,y-rr2*.35,rr2*.22,0,7);g.fill()}
     else if(q.k==='petal'){const x=q.x+q.vx*a*.8+Math.sin(a*4+q.ph)*18,y=q.y+q.vy*a+170*a*a;g.save();g.translate(x,y);g.rotate(q.ph+a*q.sp);g.scale(1,.55);g.beginPath();g.ellipse(0,0,q.r,q.r*.6,0,0,7);g.fill();g.restore()}
