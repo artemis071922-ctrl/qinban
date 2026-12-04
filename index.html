@@ -814,7 +814,7 @@ function analyze(list,meta){
   const rg=a=>a.length?NN(Math.min(...a.map(n=>n.midi)))+' ～ '+NN(Math.max(...a.map(n=>n.midi))):'（沒有）';
   const ts=M.bpb===1.5?'3/8':M.bpb+'/4',dens=list.length/end;
   const rows=[
-   ['調性',KN2[k]+' 大調（也可能是 '+spell((k+9)%12,k)+' 小調）','第 7 課'],
+   ['調性',KEYMIN?spell((k+9)%12,k)+' 小調（調號跟 '+KN2[k]+' 大調一樣）':KN2[k]+' 大調（也可能是 '+spell((k+9)%12,k)+' 小調）','第 7 課'],
    ['調號',ksText(k)+(KSIG[k][0]?'：譜開頭這些音整首都要彈黑鍵':''),'第 7 課'],
    ['拍號',ts+'：每小節 '+(M.bpb===1.5?3:M.bpb)+' 拍','第 6 課'],
    ['速度','每分鐘約 '+bpm+' 拍（'+(bpm<80?'慢':bpm<115?'中等':'快')+'）',''],
@@ -873,7 +873,7 @@ function printSheet(){
       if(p===0){g.font='800 26px "Noto Sans TC",sans-serif';g.fillText(ctxL?ctxL.name:'',PW/2,44)}
       else{g.font='700 14px "Noto Sans TC",sans-serif';g.fillText(ctxL?ctxL.name:'',PW/2,40)}
       g.font='500 12px "Noto Sans TC",sans-serif';g.textAlign='right';
-      if(p===0&&TR){const k0=detectKey(ORIG),k1=((k0+TR)%12+12)%12;g.fillText('移調：'+KEYN[k0]+' 大調 → '+KEYN[k1]+' 大調（個人練習用）',PW-40,62)}
+      if(p===0&&TR){const k0=detectKey(ORIG),k1=((k0+TR)%12+12)%12;g.fillText('移調：'+keyNm(k0)+' → '+keyNm(k1)+'（個人練習用）',PW-40,62)}
       g.textAlign='center';g.fillText('第 '+(p+1)+' / '+pages+' 頁',PW/2,PH-24);
       imgs.push(c.toDataURL('image/png'));p++}while(p<pages&&p<60)}
   finally{PRINTING=false;g=sv.g;W=sv.W;H=sv.H;time=sv.time}
@@ -906,8 +906,12 @@ const practiced=n=>mode!=='demo'&&(handsBoth()||n.hand===hand);
 
 let ORIG=[],TR=0;
 const KEYN=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
-function detectKey(list){const P=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],h=new Array(12).fill(0);for(const n of list)h[n.midi%12]+=n.dur;let best=0,bs=-1e9;for(let k=0;k<12;k++){let sc=0;for(let i=0;i<12;i++)sc+=h[(i+k)%12]*P[i];if(sc>bs){bs=sc;best=k}}return best}
-function trLabel(){const k0=detectKey(ORIG),k1=((k0+TR)%12+12)%12;$('trv').textContent=(TR>0?'+':'')+TR;$('trk').textContent=KEYN[k0]+' 大調 → '+KEYN[k1]+' 大調'}
+let KEYMIN=false;const MINN=['A','B♭','B','C','C#','D','D#','E','F','F#','G','G#'];
+function detectKey(list){const P=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],Q=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17],h=new Array(12).fill(0);for(const n of list)h[n.midi%12]+=n.dur;
+  let best=0,bs=-1e9,mi=false;for(let k=0;k<12;k++){let a=0,c=0;for(let i=0;i<12;i++){a+=h[(i+k)%12]*P[i];c+=h[(i+k)%12]*Q[i]}if(a>bs){bs=a;best=k;mi=false}if(c>bs*1.0001&&c>a){bs=c;best=(k+3)%12;mi=true}}
+  KEYMIN=mi;return best}
+const keyNm=k=>KEYMIN?MINN[((k%12)+12)%12]+' 小調':KEYN[((k%12)+12)%12]+' 大調';
+function trLabel(){const k0=detectKey(ORIG),k1=((k0+TR)%12+12)%12;$('trv').textContent=(TR>0?'+':'')+TR;$('trk').textContent=keyNm(k0)+' → '+keyNm(k1)}
 function setTR(v){TR=Math.max(-12,Math.min(12,v));DB.settings.tr=DB.settings.tr||{};if(ctxL)DB.settings.tr[ctxL.key]=TR;save();const keep=time;loadNotes(ORIG,META,true);resetStats();seek(Math.max(0,keep),0);trLabel()}
 function loadNotes(list,meta,keepTR){META=meta||null;ORIG=list.map(n=>({midi:n.midi,start:n.start,dur:n.dur,hand:n.hand,beats:n.beats}));if(!keepTR)TR=(DB.settings.tr&&ctxL&&DB.settings.tr[ctxL.key])||0;list=ORIG.map(n=>({...n,midi:Math.max(21,Math.min(108,n.midi+TR))}));if(meta&&TR)META={...meta,ks:0};setTimeout(trLabel,0);
   notes=list.map(n=>({...n,state:0,played:false})).sort((a,b)=>a.start-b.start||a.midi-b.midi);N=notes.length;
@@ -1100,6 +1104,9 @@ const FLN=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
 const isFlatKey=()=>KSG[KEYK][1]==='b';
 function spellK(m){const pc=((m%12)+12)%12,fl=isFlatKey(),L=fl?[0,1,1,2,2,3,4,4,5,5,6,6]:[0,0,1,1,2,3,3,4,4,5,5,6],A=fl?[0,-1,0,-1,0,0,-1,0,-1,0,-1,0]:[0,1,0,1,0,0,1,0,1,0,1,0];return {d:(Math.floor(m/12)-1)*7+L[pc],L:L[pc],a:A[pc]}}
 function keyAccOf(L){const [n,t]=KSG[KEYK];if(!n)return 0;return t==='#'?([3,0,4,1,5,2,6].slice(0,n).includes(L)?1:0):([6,2,5,1,4,0,3].slice(0,n).includes(L)?-1:0)}
+function labTxt(g,m,x,y){g.fillText(label(m),x,y);if(labels!=='sol')return;const o=m>=84?2:m>=72?1:m<48?-2:m<60?-1:0;if(!o)return;
+  const fm=g.font.match(/(\d+(?:\.\d+)?)px/),fs=fm?+fm[1]:12,bl=g.textBaseline,cy=bl==='bottom'||bl==='alphabetic'?y-fs*.42:bl==='top'?y+fs*.5:y;
+  const r=Math.max(1.5,fs*.12);g.beginPath();for(let i=0;i<Math.abs(o);i++){const yy=o>0?cy-fs*.72-i*r*2.8:cy+fs*.72+i*r*2.8;g.moveTo(x+r,yy);g.arc(x,yy,r,0,7)}g.fill()}
 const label=m=>labels==='none'?'':labels==='jian'?JIAN[m%12]+(m>=72?'˙':m<60?'.':''):(labels==='sol'?SOL:(isFlatKey()?FLN:NAMES))[m%12]+(labels==='name'&&m%12===0?(Math.floor(m/12)-1):'');
 function rr(x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 function star(x,y,r){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rad=i%2?r*.45:r;g.lineTo(x+Math.cos(a)*rad,y+Math.sin(a)*rad)}g.closePath()}
@@ -1165,7 +1172,7 @@ function drawHead(n,x,st,hd,gap,ks,o){o=o||{};
   if(bt&&[0.75,1.5,3,6].includes(bt)){g.beginPath();g.arc(x+rx*1.7,y-gap*.15,gap*.16,0,7);g.fill()}
   if(!o.noStem&&(!bt||bt<3.9)){const mid=hd==='R'?34:22,up=d<mid,sx=up?x+rx-.8:x-rx+.8,ey=up?y-gap*3.4:y+gap*3.4;g.lineWidth=1.4;g.beginPath();g.moveTo(sx,y);g.lineTo(sx,ey);g.stroke();
     const fl=bt&&bt<=.3?2:bt&&bt<=.6?1:0;for(let i=0;i<fl;i++){const fy=ey+(up?1:-1)*i*gap*.8;g.beginPath();g.moveTo(sx,fy);g.quadraticCurveTo(sx+gap*.9,fy+(up?1:-1)*gap*.9,sx+gap*.6,fy+(up?1:-1)*gap*2);g.stroke()}}
-  if(!o.noLabel&&labels!=='none'){g.fillStyle=PRINTING?'#444':n.state===1?'#19a97c':'#7a5d9c';g.font='700 '+Math.round(gap*1.15)+'px "Noto Sans TC",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(label(n.midi),x,hd==='R'?Math.min(st-gap*1.9,y-gap*(d<34?2:4.4)):Math.max(st+gap*5.9,y+gap*(d<22?4.4:2)))}
+  if(!o.noLabel&&labels!=='none'){g.fillStyle=PRINTING?'#444':n.state===1?'#19a97c':'#7a5d9c';g.font='700 '+Math.round(gap*1.15)+'px "Noto Sans TC",sans-serif';g.textAlign='center';g.textBaseline='middle';labTxt(g,n.midi,x,hd==='R'?Math.min(st-gap*1.9,y-gap*(d<34?2:4.4)):Math.max(st+gap*5.9,y+gap*(d<22?4.4:2)))}
 }
 function drawChords(hn,X,st,hd,gap,ks){
   const by={};for(const n of hn)(by[n.start]=by[n.start]||[]).push(n);
@@ -1179,8 +1186,8 @@ function drawChords(hn,X,st,hd,gap,ks){
     if(!bt||bt<3.9){const sx=up?x+rx-.8:x-rx+.8,y1=up?yLo:yHi,ey=up?yHi-gap*3.4:yLo+gap*3.4;g.beginPath();g.moveTo(sx,y1);g.lineTo(sx,ey);g.stroke();
       const fl=bt&&bt<=.3?2:bt&&bt<=.6?1:0;for(let i=0;i<fl;i++){const fy=ey+(up?1:-1)*i*gap*.8;g.beginPath();g.moveTo(sx,fy);g.quadraticCurveTo(sx+gap*.9,fy+(up?1:-1)*gap*.9,sx+gap*.6,fy+(up?1:-1)*gap*2);g.stroke()}}
     if(labels!=='none'){g.fillStyle=PRINTING?'#444':'#7a5d9c';g.font='700 '+Math.round(gap*1.05)+'px "Noto Sans TC",sans-serif';g.textAlign='center';g.textBaseline='middle';
-      if(hd==='R')g.fillText(label(grp[grp.length-1].midi),x,Math.min(st-gap*1.9,yHi-gap*(up?4.4:2)));
-      else g.fillText(label(grp[0].midi),x,Math.max(st+gap*5.9,yLo+gap*(up?2:4.4)))}
+      if(hd==='R')labTxt(g,grp[grp.length-1].midi,x,Math.min(st-gap*1.9,yHi-gap*(up?4.4:2)));
+      else labTxt(g,grp[0].midi,x,Math.max(st+gap*5.9,yLo+gap*(up?2:4.4)))}
   }}
 function drawPage(y0,h,op){
   const M=META&&META.spb?META:{spb:.5,bpb:4,pick:0},spb=M.spb,bd=M.bpb*spb,ks=M.ks?1:0;
@@ -1243,7 +1250,7 @@ function drawSheet(y0,h){
     if(bt&&[0.75,1.5,3,6].includes(bt)){g.beginPath();g.arc(x+rx*1.7,y-gap*.15,gap*.16,0,7);g.fill()}
     if(!bt||bt<3.9){const mid=n.hand==='R'?34:22,up=d<mid,sx=up?x+rx-.8:x-rx+.8,ey=up?y-gap*3.4:y+gap*3.4;g.lineWidth=1.4;g.beginPath();g.moveTo(sx,y);g.lineTo(sx,ey);g.stroke();
       const fl=bt&&bt<=.3?2:bt&&bt<=.6?1:0;for(let i=0;i<fl;i++){const fy=ey+(up?1:-1)*i*gap*.8;g.beginPath();g.moveTo(sx,fy);g.quadraticCurveTo(sx+gap*.9,fy+(up?1:-1)*gap*.9,sx+gap*.6,fy+(up?1:-1)*gap*2);g.stroke()}}
-    if(labels!=='none'){g.fillStyle=n.state===1?'#19a97c':'#7a5d9c';g.fillText(label(n.midi),x,n.hand==='R'?tT-gap*1.9:bT+gap*5.9)}
+    if(labels!=='none'){g.fillStyle=n.state===1?'#19a97c':'#7a5d9c';labTxt(g,n.midi,x,n.hand==='R'?tT-gap*1.9:bT+gap*5.9)}
   }
   // playhead + labels
   g.fillStyle=waiting?'rgba(232,51,138,'+(.45+.35*Math.sin(now/140))+')':'rgba(232,51,138,.35)';g.fillRect(X0-2,tT-gap*1.2,4,12.4*gap);
@@ -1269,7 +1276,7 @@ function draw(){
       if(pr&&n.state!==2){g.shadowColor=base;g.shadowBlur=12}g.fillStyle=gr;rr(r.x+2,y0,r.w-4,h,Math.min(10,r.w/2));g.fill();g.shadowBlur=0;
       g.fillStyle='rgba(255,255,255,.35)';rr(r.x+5,y0+3,Math.max(2,r.w*.14),Math.max(0,h-6),3);g.fill();
       if(waiting&&group.includes(n)&&n.state===0){g.globalAlpha=.55+.45*Math.sin(now/140);g.strokeStyle='#fff';g.lineWidth=3;g.stroke()}
-      g.globalAlpha=1;const t=label(n.midi);if(t&&h>18&&r.w>12){g.fillStyle='#24102a';g.fillText(t,r.x+r.w/2,y1-4)}}
+      g.globalAlpha=1;const t=label(n.midi);if(t&&h>18&&r.w>12){g.fillStyle='#24102a';labTxt(g,n.midi,r.x+r.w/2,y1-4)}}
     g.restore();
   }
   {const hg=g.createLinearGradient(0,top-14,0,top);hg.addColorStop(0,'rgba(255,111,174,0)');hg.addColorStop(1,waiting?'rgba(255,255,255,.55)':'rgba(255,111,174,.45)');g.fillStyle=hg;g.fillRect(0,top-14,W,14);
@@ -1281,7 +1288,7 @@ function draw(){
   const wg=g.createLinearGradient(0,top,0,H);wg.addColorStop(0,'#ffffff');wg.addColorStop(.85,'#f3eafb');wg.addColorStop(1,'#d9cbe8');
   const bg2=g.createLinearGradient(0,top,0,top+kbH*.62);bg2.addColorStop(0,'#1a1222');bg2.addColorStop(.8,'#3a2b4a');bg2.addColorStop(1,'#4b3a5e');
   for(const m of G.whites){const r=G.rect(m),c=keyCol(m);g.fillStyle=c||wg;if(c){g.shadowColor=c;g.shadowBlur=16}rr(r.x+1.5,top,r.w-3,kbH-3,7);g.fill();g.shadowBlur=0;
-    if(labels!=='none'&&r.w>14){g.fillStyle=m===60?'#ff6fae':'#8b7a9e';if(labels==='sol'&&m===60){g.save();g.font='800 '+Math.round(Math.max(9,Math.min(15,r.w*.3)))+'px "Noto Sans TC",sans-serif';g.fillText('中央',r.x+r.w/2,H-8-Math.max(11,Math.min(17,r.w*.34)));g.restore()}g.fillText(label(m),r.x+r.w/2,H-8)}}
+    if(labels!=='none'&&r.w>14){g.fillStyle=m===60?'#ff6fae':'#8b7a9e';if(labels==='sol'&&m===60){g.save();g.font='800 '+Math.round(Math.max(9,Math.min(15,r.w*.3)))+'px "Noto Sans TC",sans-serif';g.fillText('中央',r.x+r.w/2,H-8-Math.max(11,Math.min(17,r.w*.34)));g.restore()}labTxt(g,m,r.x+r.w/2,H-8)}}
   for(let m=lo;m<=hi;m++)if(isBlack(m)){const r=G.rect(m),c=keyCol(m);g.fillStyle=c||bg2;if(c){g.shadowColor=c;g.shadowBlur=14}rr(r.x,top,r.w,kbH*.62,5);g.fill();g.shadowBlur=0;if(!c){g.fillStyle='rgba(255,255,255,.12)';rr(r.x+r.w*.2,top+2,r.w*.6,kbH*.5,3);g.fill()}}
   for(let i=parts.length-1;i>=0;i--){const q=parts[i],a=(now-q.t)/1000,L=q.life||1.1;if(a>L){parts.splice(i,1);continue}if(a<0)continue;const f=1-a/L;g.globalAlpha=Math.max(0,f);g.fillStyle=q.c;g.strokeStyle=q.c;
     if(q.k==='bub'){const x=q.x+q.vx*a+Math.sin(a*5+q.ph)*10,y=q.y+q.vy*a,rr2=q.r*(1+a*.4);g.lineWidth=2;g.beginPath();g.arc(x,y,rr2,0,7);g.globalAlpha=f*.25;g.fill();g.globalAlpha=f*.9;g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(x-rr2*.35,y-rr2*.35,rr2*.22,0,7);g.fill()}
@@ -1352,7 +1359,7 @@ $('speed').addEventListener('input',e=>{speed=e.target.value/100;$('spv').textCo
 function nudge(d){const v=Math.max(30,Math.min(150,Math.round(speed*100)+d));speed=v/100;syncCtl();freeSave();const b=$('spv2');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}
 $('spdn').addEventListener('click',()=>nudge(-10));$('spup').addEventListener('click',()=>nudge(10));
 $('trdn').addEventListener('click',()=>setTR(TR-1));$('trup').addEventListener('click',()=>setTR(TR+1));
-$('trc').addEventListener('click',()=>{const k=detectKey(ORIG);let sft=(12-k)%12;if(sft>6)sft-=12;setTR(sft);msg('已移到 C 大調（'+(sft>0?'升 ':'降 ')+Math.abs(sft)+' 個半音）')});
+$('trc').addEventListener('click',()=>{const k=detectKey(ORIG);let sft=(12-k)%12;if(sft>6)sft-=12;setTR(sft);msg((KEYMIN?'已移到 A 小調（調號跟 C 大調一樣，沒有升降）':'已移到 C 大調')+'（'+(sft>0?'升 ':'降 ')+Math.abs(sft)+' 個半音）')});
 $('kbsel').addEventListener('change',e=>{DB.settings.kb=e.target.value;save();const keep=time;loadNotes(ORIG,META,true);resetStats();seek(Math.max(0,keep),0)});
 $('sheetsel').addEventListener('change',e=>{sheet=e.target.value;DB.settings.sheet=sheet;save()});
 $('labels').addEventListener('change',e=>{labels=e.target.value;prof().labels=labels;DB.settings.labels=labels;save()});
