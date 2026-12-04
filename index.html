@@ -413,7 +413,7 @@ body.th-dark .bars{background:#0d0a07;border-color:#3a2a1c}body.th-dark .bars i{
   <div id="sky" aria-hidden="true"></div>
   <div class="moon" aria-hidden="true"></div><svg class="bigcircle" aria-hidden="true"><use href="#halo"/></svg><div class="bats" aria-hidden="true"><svg style="top:8%;animation-duration:38s;animation-delay:-0s" viewBox="0 0 40 20"><use href="#batsil"/></svg><svg style="top:14%;animation-duration:46s;animation-delay:-12s" viewBox="0 0 40 20"><use href="#batsil"/></svg><svg style="top:22%;animation-duration:52s;animation-delay:-25s" viewBox="0 0 40 20"><use href="#batsil"/></svg><svg style="top:6%;animation-duration:60s;animation-delay:-33s" viewBox="0 0 40 20"><use href="#batsil"/></svg><svg style="top:30%;animation-duration:44s;animation-delay:-8s" viewBox="0 0 40 20"><use href="#batsil"/></svg><svg style="top:18%;animation-duration:70s;animation-delay:-40s" viewBox="0 0 40 20"><use href="#batsil"/></svg></div>
   <div class="top">
-    <div class="logo"><svg width="46" height="42" class="bob"><use href="#bat"/></svg><div>琴伴<small>和音音一起練琴 · 版本 25</small></div></div>
+    <div class="logo"><svg width="46" height="42" class="bob"><use href="#bat"/></svg><div>琴伴<small>和音音一起練琴 · 版本 26</small></div></div>
     <div class="prof" id="profs"></div>
     <button id="connect1">連接電子琴</button>
   </div>
@@ -910,7 +910,7 @@ $('brest').addEventListener('click',()=>{try{const o=JSON.parse($('bk').value);i
 
 /* ---------- practice state ---------- */
 let notes=[],N=0,songEnd=0,lo=48,hi=83,time=0,playing=false,waiting=false,group=[];
-let guideIdx=0,autoIdx=0,waitIdx=0,missIdx=0,loopA=null,loopB=null,dragging=false,last=0,saveT=0;
+let GLY=false,GSH=0,guideIdx=0,autoIdx=0,waitIdx=0,missIdx=0,loopA=null,loopB=null,dragging=false,last=0,saveT=0;
 let mode='wait',hand='R',speed=.7,labels=DB.settings.labels||'name',useOut=!!DB.settings.useOut;
 let ctxL=null,META=null,sheet=DB.settings.sheet||'both'; // {kind:'lesson'|'free', lesson, steps, si, key, name, demo}
 const blank=()=>({hit:0,wrong:0,miss:0});
@@ -931,7 +931,8 @@ function setTR(v){TR=Math.max(-12,Math.min(12,v));DB.settings.tr=DB.settings.tr|
 function barList(M,end){const spb=M.spb,out=[];let q=0,bpb=M.bpb,ci=0;const tc=M.tsc||[],pk=M.pick||0;
   if(pk>.01){out.push([0,pk*spb]);q=pk}
   while(q*spb<end-.01||!out.length){while(ci<tc.length&&tc[ci].q<=q+1e-6){bpb=tc[ci].bpb;ci++}out.push([q*spb,(q+bpb)*spb]);q+=bpb;if(out.length>5000)break}return out}
-function assignLy(){for(const n of notes)n.ly=null;const txt=ctxL&&DB.settings.lyr&&DB.settings.lyr[ctxL.key];if(!txt)return;
+function calcGuide(){const L=notes.filter(n=>n.ly);GLY=L.length>8;const src=(GLY?L:notes.filter(n=>n.top)).map(n=>n.midi).sort((a,b)=>a-b);GSH=src.length?Math.round((64-src[src.length>>1])/12)*12:0}
+function assignLy(){setTimeout(calcGuide,0);for(const n of notes)n.ly=null;const txt=ctxL&&DB.settings.lyr&&DB.settings.lyr[ctxL.key];if(!txt)return;
   const mel=[],seen=new Set();for(const n of notes)if(n.top&&!seen.has(n.start.toFixed(3))){seen.add(n.start.toFixed(3));mel.push(n)}mel.sort((a,b)=>a.start-b.start);
   const M=META&&META.spb?META:{spb:.5,bpb:4,pick:0},bars=barList(M,songEnd+60);
   const anc=(b,bt)=>{const m=bars[Math.max(0,b-1)];return m?m[0]+((bt||1)-1)*M.spb:Infinity};
@@ -1146,7 +1147,7 @@ function step(){
     while(waitIdx<N&&(!practiced(notes[waitIdx])||notes[waitIdx].state!==0))waitIdx++;
     if(waitIdx<N&&notes[waitIdx].start<=time){time=notes[waitIdx].start;if(!waiting){waiting=true;group=notes.filter(n=>practiced(n)&&n.state===0&&Math.abs(n.start-time)<.045)}}
   }
-  while(guideIdx<N&&notes[guideIdx].start<=time){const n=notes[guideIdx++];if(DB.settings.guide&&n.top&&playing&&time-n.start<.25)sing(n.midi,n.dur/speed)}
+  while(guideIdx<N&&notes[guideIdx].start<=time){const n=notes[guideIdx++];if(DB.settings.guide&&(GLY?n.ly:n.top)&&playing&&time-n.start<.25)sing(n.midi+GSH,n.dur/speed)}
   while(autoIdx<N&&notes[autoIdx].start<=time){const n=notes[autoIdx++];if(!practiced(n)&&!n.played){n.played=true;playAuto(n)}}
   if(mode==='rhythm'){const win=.2*speed;while(missIdx<N&&notes[missIdx].start<time-win){const n=notes[missIdx++];if(practiced(n)&&n.state===0){n.state=2;stats.miss++;stats.h[n.hand].miss++}}}
   if(loopB!==null&&time>=loopB){seek(loopA??0,1.2*speed);return}
