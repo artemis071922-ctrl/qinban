@@ -684,12 +684,13 @@ function parseMidi(buf){
 /* ---------- storage ---------- */
 const COLORS=['#ff6fae','#b9a3e3','#6fe3c1','#ffd36f','#7cc4ff'];
 let DB;
-function defaultDB(){return {profiles:[{id:'p1',name:'宸羽',color:'#ff6fae',goal:10},{id:'p2',name:'Artemis',color:'#b9a3e3',goal:10}],cur:'p1',data:{},settings:{labels:'name',useOut:false,free:{mode:'wait',hand:'R',speed:.7}}}}
+function defaultDB(){return {profiles:[{id:'p1',name:'宸羽',color:'#ff6fae',goal:10},{id:'p2',name:'Artemis',color:'#b9a3e3',goal:10}],cur:'p1',data:{},settings:{labels:'sol',useOut:false,free:{mode:'wait',hand:'R',speed:.7}}}}
 try{DB=JSON.parse(localStorage.getItem('qinban2')||'null')}catch(e){DB=null}
 if(!DB||!DB.profiles||!DB.profiles.length)DB=defaultDB();
 let MY={};try{MY=JSON.parse(localStorage.getItem('qinban2_songs')||'{}')||{}}catch(e){MY={}}
 const save=()=>{try{localStorage.setItem('qinban2',JSON.stringify(DB))}catch(e){}};
 for(const pp of DB.profiles)if(!pp.theme)pp.theme=pp.name==='Artemis'?'gold':'candy';
+if(!DB.settings.v6){for(const pp of DB.profiles)pp.labels='sol';DB.settings.labels='sol';DB.settings.v6=1}
 if(!DB.settings.v5){for(const pp of DB.profiles){if(pp.labels==null)pp.labels=pp.name==='宸羽'?'sol':(DB.settings.labels||'name')}DB.settings.v5=1}
 if(!DB.settings.v4){for(const pp of DB.profiles)if(pp.name==='Artemis')pp.theme='dark';DB.settings.v4=1}
 if(!DB.settings.v3){DB.settings.sheet='sheet';DB.settings.v3=1;save()}
