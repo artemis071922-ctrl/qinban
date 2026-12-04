@@ -413,7 +413,7 @@ body.th-dark .bars{background:#0d0a07;border-color:#3a2a1c}body.th-dark .bars i{
   <div id="sky" aria-hidden="true"></div>
   <div class="moon" aria-hidden="true"></div><svg class="bigcircle" aria-hidden="true"><use href="#halo"/></svg><div class="bats" aria-hidden="true"><svg style="top:8%;animation-duration:38s;animation-delay:-0s" viewBox="0 0 40 20"><use href="#batsil"/></svg><svg style="top:14%;animation-duration:46s;animation-delay:-12s" viewBox="0 0 40 20"><use href="#batsil"/></svg><svg style="top:22%;animation-duration:52s;animation-delay:-25s" viewBox="0 0 40 20"><use href="#batsil"/></svg><svg style="top:6%;animation-duration:60s;animation-delay:-33s" viewBox="0 0 40 20"><use href="#batsil"/></svg><svg style="top:30%;animation-duration:44s;animation-delay:-8s" viewBox="0 0 40 20"><use href="#batsil"/></svg><svg style="top:18%;animation-duration:70s;animation-delay:-40s" viewBox="0 0 40 20"><use href="#batsil"/></svg></div>
   <div class="top">
-    <div class="logo"><svg width="46" height="42" class="bob"><use href="#bat"/></svg><div>琴伴<small>和音音一起練琴 · 版本 28</small></div></div>
+    <div class="logo"><svg width="46" height="42" class="bob"><use href="#bat"/></svg><div>琴伴<small>和音音一起練琴 · 版本 29</small></div></div>
     <div class="prof" id="profs"></div>
     <button id="connect1">連接電子琴</button>
   </div>
@@ -453,6 +453,7 @@ body.th-dark .bars{background:#0d0a07;border-color:#3a2a1c}body.th-dark .bars i{
     <div class="grp">段落循環<button id="la">A</button><button id="lb">B</button><button id="lc">清除</button></div>
     <div class="grp">音色：<b id="sndst">合成音</b><button id="sndre">重新載入鋼琴音色</button></div>
     <label class="chk"><input id="mout" type="checkbox">示範音由電子琴發出</label>
+    <div class="grp">導唱音高<button id="godn" aria-label="導唱降八度">－</button><b id="gov"></b><button id="goup" aria-label="導唱升八度">＋</button></div>
     <div class="grp"><select id="gsel" aria-label="導唱音色">
 <optgroup label="弦樂（最像歌聲）"><option value="violin">導唱：小提琴</option><option value="viola">導唱：中提琴</option><option value="cello">導唱：大提琴（低沉）</option><option value="string_ensemble_1">導唱：弦樂團</option></optgroup>
 <optgroup label="管樂"><option value="flute">導唱：長笛</option><option value="oboe">導唱：雙簧管</option><option value="clarinet">導唱：單簧管</option><option value="english_horn">導唱：英國管</option><option value="alto_sax">導唱：中音薩克斯風</option><option value="tenor_sax">導唱：次中音薩克斯風</option></optgroup>
@@ -939,7 +940,7 @@ function setTR(v){TR=Math.max(-12,Math.min(12,v));DB.settings.tr=DB.settings.tr|
 function barList(M,end){const spb=M.spb,out=[];let q=0,bpb=M.bpb,ci=0;const tc=M.tsc||[],pk=M.pick||0;
   if(pk>.01){out.push([0,pk*spb]);q=pk}
   while(q*spb<end-.01||!out.length){while(ci<tc.length&&tc[ci].q<=q+1e-6){bpb=tc[ci].bpb;ci++}out.push([q*spb,(q+bpb)*spb]);q+=bpb;if(out.length>5000)break}return out}
-function calcGuide(){const L=notes.filter(n=>n.ly);GLY=L.length>8;const src=(GLY?L:notes.filter(n=>n.top)).map(n=>n.midi).sort((a,b)=>a-b);GSH=src.length?Math.round((64-src[src.length>>1])/12)*12:0}
+function calcGuide(){const L=notes.filter(n=>n.ly);GLY=L.length>8;const src=(GLY?L:notes.filter(n=>n.top)).map(n=>n.midi).sort((a,b)=>a-b);GSH=DB.settings.gOct??-12}
 function assignLy(){setTimeout(calcGuide,0);for(const n of notes)n.ly=null;const txt=ctxL&&DB.settings.lyr&&DB.settings.lyr[ctxL.key];if(!txt)return;
   const mel=[],seen=new Set();for(const n of notes)if(n.top&&!seen.has(n.start.toFixed(3))){seen.add(n.start.toFixed(3));mel.push(n)}mel.sort((a,b)=>a.start-b.start);
   const M=META&&META.spb?META:{spb:.5,bpb:4,pick:0},bars=barList(M,songEnd+60);
@@ -1155,6 +1156,9 @@ $('lysave').addEventListener('click',()=>{DB.settings.lyr=DB.settings.lyr||{};co
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('fs'))setFS(false)});
 function zLbl(){$('zv').textContent=Math.round((DB.settings.zoom||1.3)*100)+'%'}zLbl();
 function setZ(d){DB.settings.zoom=Math.max(1,Math.min(2.2,Math.round(((DB.settings.zoom||1.3)+d)*10)/10));save();zLbl()}
+function goLbl(){const v=DB.settings.gOct??-12;$('gov').textContent=v===0?'跟主旋律一樣':'比主旋律'+(v<0?'低 ':'高 ')+Math.abs(v/12)+' 個八度'}goLbl();
+function setGO(d){DB.settings.gOct=Math.max(-24,Math.min(12,(DB.settings.gOct??-12)+d));save();GSH=DB.settings.gOct;goLbl();[60,64,67,72].forEach((m,i)=>setTimeout(()=>sing(m+GSH,.38),i*400))}
+$('godn').addEventListener('click',()=>setGO(-12));$('goup').addEventListener('click',()=>setGO(12));
 function gLbl(){$('guide').textContent='🎤 導唱：'+(DB.settings.guide?'開':'關');$('guide').classList.toggle('pri',!!DB.settings.guide)}gLbl();
 $('gsel').value=DB.settings.gins||'violin';$('gsel').addEventListener('change',e=>{DB.settings.gins=e.target.value;save();const nm=e.target.value;Promise.resolve(loadGuide(nm)).then(()=>{if(nm!=='synth'&&!GUIDE.ready)return;[60,62,64,67,65,64,62,60].forEach((m,i)=>setTimeout(()=>{if((DB.settings.gins||'violin')===nm)sing(m,.42)},i*430))});msg('導唱音色：'+e.target.selectedOptions[0].textContent.replace('導唱：',''))});
 $('guide').addEventListener('click',()=>{DB.settings.guide=!DB.settings.guide;save();gLbl();ac();if(DB.settings.guide)loadGuide(DB.settings.gins||'violin');msg(DB.settings.guide?'導唱開啟：播放時會有人聲唱旋律，歌詞會跟著變色':'導唱關閉')});
