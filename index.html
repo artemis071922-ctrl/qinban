@@ -498,10 +498,9 @@ body.th-dark .bars{background:#0d0a07;border-color:#3a2a1c}body.th-dark .bars i{
 <div class="modal" id="lymod" hidden><div class="card" style="max-width:640px;width:100%">
   <h2>歌詞</h2>
   <p style="margin:.2em 0 .6em;font-size:.92em;line-height:1.6">把歌詞貼或打進來，<b>一個字對一個右手旋律音</b>，會顯示在高音譜下面。只存在這台平板，不會上傳。<br>
-  小技巧：<b>[17]</b> 表示從第 17 小節開始對；<b>_</b> 表示跳過一個音（前奏、間奏沒有字的音）。標點和空白會自動忽略。</p>
+  每一句前面可以加 <b>[小節:拍]</b>，例如 <b>[15:2]</b> 表示這句從第 15 小節第 2 拍開始；琴伴會把這句的字平均放到那一段的旋律音上。</p>
   <textarea id="lytext" rows="9" style="width:100%;font-size:18px;line-height:1.6;border-radius:12px;padding:10px;box-sizing:border-box" placeholder="[5]第一句歌詞
-第二句歌詞
-[21]副歌……"></textarea>
+[7:4.5]第二句歌詞"></textarea>
   <div class="row"><button id="lyclr" class="ghost">清除</button><button id="lycancel">取消</button><button class="pri" id="lysave">儲存</button></div>
 </div></div>
 <div class="modal" id="smod" hidden><div class="card">
@@ -662,7 +661,7 @@ function parseMidi(buf){
   const str=n=>{let s='';for(let i=0;i<n;i++)s+=String.fromCharCode(u8());return s};
   const vlq=()=>{let v=0,b;do{b=u8();v=(v<<7)|(b&127)}while(b&128);return v};
   if(str(4)!=='MThd')throw Error('不是 MIDI 檔');
-  const hl=u32();u16();const nt=u16(),div=u16();p=8+hl;let tsig=null;
+  const hl=u32();u16();const nt=u16(),div=u16();p=8+hl;let tsig=null;const tsAll=[];
   if(div&0x8000)throw Error('不支援這種時間格式的 MIDI');
   const tempos=[{tick:0,us:500000}],tracks=[];
   for(let t=0;t<nt&&p<d.byteLength;t++){
@@ -672,7 +671,7 @@ function parseMidi(buf){
     while(p<end){
       tick+=vlq();let st=d.getUint8(p);
       if(st&0x80){p++;if(st<0xF0)run=st}else st=run;
-      if(st===0xFF){const ty=u8(),l=vlq();if(ty===0x51)tempos.push({tick,us:(d.getUint8(p)<<16)|(d.getUint8(p+1)<<8)|d.getUint8(p+2)});if(ty===0x58&&!tsig)tsig={num:d.getUint8(p),den:2**d.getUint8(p+1)};p+=l}
+      if(st===0xFF){const ty=u8(),l=vlq();if(ty===0x51)tempos.push({tick,us:(d.getUint8(p)<<16)|(d.getUint8(p+1)<<8)|d.getUint8(p+2)});if(ty===0x58){const ts={tick,num:d.getUint8(p),den:2**d.getUint8(p+1)};tsAll.push(ts);if(!tsig)tsig=ts}p+=l}
       else if(st===0xF0||st===0xF7){p+=vlq()}
       else{const hi=st&0xF0,ch=st&15,a=u8(),b=(hi===0xC0||hi===0xD0)?0:u8(),k=ch*128+a;
         if(hi===0xB0&&a===64){if(b>=64)ped=true;else{ped=false;for(const n of sus)n.pet=tick;sus.length=0}}
@@ -690,8 +689,8 @@ function parseMidi(buf){
     for(const n of tr){const s=t2s(n.st);out.push({midi:n.midi,start:s,dur:Math.max(.05,t2s(Math.min(n.pet||n.et,n.et+div*8))-s),beats:(n.et-n.st)/div,hand:single?(n.midi>=60?'R':'L'):hd})}});
   if(!out.length)throw Error('這個檔案裡沒有找到音符');
   const first=Math.min(...out.map(n=>n.start));out.forEach(n=>n.start-=first);
-  const ftk=Math.min(...tracks.flat().map(n=>n.st)),bpb=tsig?tsig.num*4/tsig.den:4,bt=bpb*div,us=(segs.find(g=>g.tick<=ftk)||segs[0]).us;
-  out.meta={spb:us/1e6,bpb,pick:((bt-ftk%bt)%bt)/div};
+  const ftk=Math.min(...tracks.flat().map(n=>n.st)),bpb=tsig?tsig.num*4/tsig.den:4,bt=bpb*div,us=(segs.filter(g=>g.tick<=ftk).pop()||segs[0]).us;
+  out.meta={spb:us/1e6,bpb,pick:((bt-ftk%bt)%bt)/div};{const seen=new Set(),tc=[];for(const t of tsAll.sort((a,b)=>a.tick-b.tick)){if(t.tick<=ftk||seen.has(t.tick))continue;seen.add(t.tick);tc.push({q:+((t.tick-ftk)/div).toFixed(4),bpb:t.num*4/t.den})}if(tc.length)out.meta.tsc=tc}
   return out;
 }
 
@@ -928,11 +927,25 @@ function detectKey(list){const P=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3
 const keyNm=k=>KEYMIN?MINN[((k%12)+12)%12]+' 小調':KEYN[((k%12)+12)%12]+' 大調';
 function trLabel(){const k0=detectKey(ORIG),k1=((k0+TR)%12+12)%12;$('trv').textContent=(TR>0?'+':'')+TR;$('trk').textContent=keyNm(k0)+' → '+keyNm(k1)}
 function setTR(v){TR=Math.max(-12,Math.min(12,v));DB.settings.tr=DB.settings.tr||{};if(ctxL)DB.settings.tr[ctxL.key]=TR;save();const keep=time;loadNotes(ORIG,META,true);resetStats();seek(Math.max(0,keep),0);trLabel()}
+function barList(M,end){const spb=M.spb,out=[];let q=0,bpb=M.bpb,ci=0;const tc=M.tsc||[],pk=M.pick||0;
+  if(pk>.01){out.push([0,pk*spb]);q=pk}
+  while(q*spb<end-.01||!out.length){while(ci<tc.length&&tc[ci].q<=q+1e-6){bpb=tc[ci].bpb;ci++}out.push([q*spb,(q+bpb)*spb]);q+=bpb;if(out.length>5000)break}return out}
 function assignLy(){for(const n of notes)n.ly=null;const txt=ctxL&&DB.settings.lyr&&DB.settings.lyr[ctxL.key];if(!txt)return;
   const mel=[],seen=new Set();for(const n of notes)if(n.top&&!seen.has(n.start.toFixed(3))){seen.add(n.start.toFixed(3));mel.push(n)}mel.sort((a,b)=>a.start-b.start);
-  const M=META&&META.spb?META:{spb:.5,bpb:4,pick:0},bd=M.bpb*M.spb,p0=(M.pick||0)*M.spb,barT=b=>p0>.01?(b<=1?0:p0+(b-2)*bd):(b-1)*bd;
-  const tk=txt.match(/\[\d+\]|_|[A-Za-z0-9']+|[^\s，。！？、,.!?…「」『』“”"：:；;（）()~～\-—]/g)||[];let i=0;
-  for(const t of tk){if(t[0]==='['){const bt=barT(+t.slice(1,-1))-.001;i=mel.findIndex(n=>n.start>=bt);if(i<0)i=mel.length;continue}if(i>=mel.length)break;if(t!=='_')mel[i].ly=t;i++}}
+  const M=META&&META.spb?META:{spb:.5,bpb:4,pick:0},bars=barList(M,songEnd+60);
+  const anc=(b,bt)=>{const m=bars[Math.max(0,b-1)];return m?m[0]+((bt||1)-1)*M.spb:Infinity};
+  const toks=line=>{const r=[];for(const w of line.match(/_|[A-Za-z0-9'’]+(?:-[A-Za-z0-9'’]+)*|[^\s，。！？、,.!?…「」『』“”"：:；;（）()~～\-—_]/g)||[]){if(/^[A-Za-z0-9'’]/.test(w)&&w.includes('-')){const ps=w.split('-');ps.forEach((x,i)=>r.push(i<ps.length-1?x+'-':x))}else r.push(w)}return r};
+  const lines=txt.split(/\n/).map(l=>{const m=l.match(/^\s*\[(\d+)(?:[:：](\d+(?:\.\d+)?))?\]/);return {t:m?anc(+m[1],m[2]?+m[2]:1):null,tk:toks(m?l.slice(m[0].length):l)}}).filter(l=>l.tk.length||l.t!=null);
+  const jn=a=>a.filter(x=>x!=='_').map((x,i)=>i&&/^[A-Za-z0-9'’]/.test(x)&&!/-$/.test(a[i-1]||'')?' '+x:x).join('');
+  let ptr=0;
+  lines.forEach((L,li)=>{let S;
+    if(L.t!=null){const nx=lines[li+1],end=nx&&nx.t!=null?nx.t:Infinity;S=mel.filter(n=>n.start>=L.t-.02&&n.start<end-.02);if(end===Infinity)S=S.slice(0,L.tk.length);ptr=mel.indexOf(S[S.length-1])+1}
+    else{S=mel.slice(ptr,ptr+L.tk.length);ptr+=S.length}
+    const T=L.tk,nS=S.length,nT=T.length;if(!nS||!nT)return;
+    if(nS>=nT){for(let i=0;i<nT;i++){const j=(i===nT-1&&nS-nT<=2)?nS-1:i;if(T[i]!=='_')S[j].ly=T[i]}}
+    else if(nT-nS===1){for(let j=0;j<nS;j++)S[j].ly=j<nS-1?T[j]:jn(T.slice(j))}
+    else for(let j=0;j<nS;j++){S[j].ly=jn(T.slice(Math.floor(j*nT/nS),Math.floor((j+1)*nT/nS)))}
+    for(const n of S)if(n.ly==='')n.ly=null})}
 let HO={R:0,L:0};const cposOn=()=>DB.settings.cpos!==false&&!(ctxL&&/^l:/.test(ctxL.key));
 function loadNotes(list,meta,keepTR){META=meta||null;ORIG=list.map(n=>({midi:n.midi,start:n.start,dur:n.dur,hand:n.hand,beats:n.beats}));
   if(!keepTR){const sv=DB.settings.tr&&ctxL?DB.settings.tr[ctxL.key]:undefined;if(sv!=null)TR=sv;else if(cposOn()&&ORIG.length){const k=detectKey(ORIG);let f=(12-k)%12;if(f>6)f-=12;TR=f}else TR=0}
@@ -1228,7 +1241,7 @@ function drawChords(hn,X,st,hd,gap,ks){
   }}
 function drawPage(y0,h,op){
   const M=META&&META.spb?META:{spb:.5,bpb:4,pick:0},spb=M.spb,bd=M.bpb*spb,ks=M.ks?1:0;
-  const ms=[];let t=0;const p0=(M.pick||0)*spb;if(p0>.01){ms.push([0,p0]);t=p0}while(t<songEnd-.01){ms.push([t,t+bd]);t+=bd}if(!ms.length)ms.push([0,bd]);
+  const ms=barList(M,songEnd);
   const hasR=notes.some(n=>n.hand==='R'),hasL=notes.some(n=>n.hand==='L'),two=hasR&&hasL;
   const unit=two?(labels!=='none'?19.5:17):(labels!=='none'?11.5:9.5),Z=DB.settings.zoom||1.3,gap=Math.max(7,Math.min(13*Z,W/80*Z,(h-16)/((Z>1.15?1:2)*unit)));const sysH=unit*gap;const rows=Math.max(1,Math.floor(h/sysH+.02));
   const mpr=Math.max(1,Math.round((W>=1000?4:W>=640?3:2)/Math.max(1,Z*.85))),per=rows*mpr;
@@ -1271,7 +1284,7 @@ function drawSheet(y0,h){
   g.beginPath();g.moveTo(8,tT);g.lineTo(8,bT+4*gap);g.stroke();
   // bar lines
   if(META&&META.spb){const bd=META.bpb*META.spb;g.strokeStyle='#8b7a9e';g.lineWidth=1.2;
-    for(let t=(META.pick||0)*META.spb;t<=songEnd+.01;t+=bd){const x=X0+(t-time)/speed*px-gap*1.2;if(x<X0-px*2)continue;if(x>W)break;if(x<40)continue;g.beginPath();g.moveTo(x,tT);g.lineTo(x,bT+4*gap);g.stroke()}}
+    for(const [t] of barList(META,songEnd).slice(1)){const x=X0+(t-time)/speed*px-gap*1.2;if(x<X0-px*2)continue;if(x>W)break;if(x<40)continue;g.beginPath();g.moveTo(x,tT);g.lineTo(x,bT+4*gap);g.stroke()}}
   const yOf=(m,hd)=>hd==='R'?tT+(38-dia(m))*gap/2:bT+(26-dia(m))*gap/2;
   g.font='700 '+Math.round(gap*1.25)+'px "Noto Sans TC",sans-serif';g.textAlign='center';g.textBaseline='middle';
   for(const n of notes){const x=X0+(n.start-time)/speed*px;if(x<-30)continue;if(x>W+30)break;
