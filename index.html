@@ -414,7 +414,7 @@ body.th-dark .bars{background:#0d0a07;border-color:#3a2a1c}body.th-dark .bars i{
   <div id="sky" aria-hidden="true"></div>
   <div class="moon" aria-hidden="true"></div><svg class="bigcircle" aria-hidden="true"><use href="#halo"/></svg><div class="bats" aria-hidden="true"><svg style="top:8%;animation-duration:38s;animation-delay:-0s" viewBox="0 0 40 20"><use href="#batsil"/></svg><svg style="top:14%;animation-duration:46s;animation-delay:-12s" viewBox="0 0 40 20"><use href="#batsil"/></svg><svg style="top:22%;animation-duration:52s;animation-delay:-25s" viewBox="0 0 40 20"><use href="#batsil"/></svg><svg style="top:6%;animation-duration:60s;animation-delay:-33s" viewBox="0 0 40 20"><use href="#batsil"/></svg><svg style="top:30%;animation-duration:44s;animation-delay:-8s" viewBox="0 0 40 20"><use href="#batsil"/></svg><svg style="top:18%;animation-duration:70s;animation-delay:-40s" viewBox="0 0 40 20"><use href="#batsil"/></svg></div>
   <div class="top">
-    <div class="logo"><svg width="46" height="42" class="bob"><use href="#bat"/></svg><div>琴伴<small>和音音一起練琴 · 版本 30</small></div></div>
+    <div class="logo"><svg width="46" height="42" class="bob"><use href="#bat"/></svg><div>琴伴<small>和音音一起練琴 · 版本 32</small></div></div>
     <div class="prof" id="profs"></div>
     <button id="connect1">連接電子琴</button>
   </div>
@@ -450,7 +450,7 @@ body.th-dark .bars{background:#0d0a07;border-color:#3a2a1c}body.th-dark .bars i{
     <div class="grp"><select id="sheetsel" aria-label="畫面"><option value="sheet">樂譜（翻頁）</option><option value="both">樂譜＋落下音符</option><option value="fall">落下音符</option></select></div>
     <div class="grp"><select id="kbsel" aria-label="鍵盤範圍"><option value="auto">鍵盤：自動</option><option value="61">鍵盤：61 鍵</option><option value="88">鍵盤：88 鍵</option></select></div>
     <div class="grp"><select id="labels" aria-label="音名顯示"><option value="name">音名 C D E</option><option value="sol">唱名 Do Re Mi</option><option value="jian">簡譜 1 2 3</option><option value="none">不顯示</option></select></div>
-    <div class="grp">移調<button id="trdn" aria-label="降半音">－</button><b id="trv">0</b><button id="trup" aria-label="升半音">＋</button><button id="trc">移到 C 大調</button><span id="trk"></span><button id="cpos" title="照課本：C 大調、右手在中央 Do、左手在低音 Do">中央Do 位置：開</button></div>
+    <div class="grp">移調<button id="trdn" aria-label="降半音">－</button><b id="trv">0</b><button id="trup" aria-label="升半音">＋</button><button id="trc">移到 C 大調</button><span id="trk"></span><button id="simp" title="右手只留旋律、左手只留一個低音">簡化譜：關</button><button id="cpos" title="照課本：C 大調、右手在中央 Do、左手在低音 Do">中央Do 位置：開</button></div>
     <div class="grp">段落循環<button id="la">A</button><button id="lb">B</button><button id="lc">清除</button></div>
     <div class="grp">音色：<b id="sndst">合成音</b><button id="sndre">重新載入鋼琴音色</button></div>
     <label class="chk"><input id="mout" type="checkbox">示範音由電子琴發出</label>
@@ -964,8 +964,10 @@ function loadNotes(list,meta,keepTR){META=meta||null;ORIG=list.map(n=>({midi:n.m
   HO={R:0,L:0};if(cposOn()){const med=a=>{a=a.slice().sort((x,y)=>x-y);return a[a.length>>1]};const R=ORIG.filter(n=>n.hand!=='L').map(n=>n.midi+TR),L=ORIG.filter(n=>n.hand==='L').map(n=>n.midi+TR);
     if(R.length)HO.R=Math.round((65-med(R))/12)*12;if(L.length)HO.L=Math.round((50-med(L))/12)*12;
     if(R.length&&L.length&&(med(R)+HO.R)-(med(L)+HO.L)<9)HO={R:0,L:0}}
-  list=ORIG.map(n=>({...n,midi:Math.max(21,Math.min(108,n.midi+TR+(n.hand==='L'?HO.L:HO.R)))}));if(meta&&TR)META={...meta,ks:0};setTimeout(trLabel,0);
-  notes=list.map(n=>({...n,state:0,played:false})).sort((a,b)=>a.start-b.start||a.midi-b.midi);N=notes.length;
+  list=ORIG.map(n=>({...n,midi:Math.max(21,Math.min(108,n.midi+TR+(n.hand==='L'?HO.L:HO.R)))}));
+  if(ctxL&&DB.settings.simp&&DB.settings.simp[ctxL.key]){const by={};for(const n of list){const k=n.hand+n.start.toFixed(2);const o=by[k];if(!o||(n.hand==='L'?n.midi<o.midi:n.midi>o.midi))by[k]=n}
+    list=Object.values(by).map(n=>{let m=n.midi;if(n.hand==='L')while(m<41)m+=12;return {...n,midi:m}})}if(meta&&TR)META={...meta,ks:0};setTimeout(trLabel,0);
+  notes=list.map(n=>({...n,state:0,played:false,vo:n.hand==='L'&&n.midi<36?12:n.hand!=='L'&&n.midi>88?-12:0})).sort((a,b)=>a.start-b.start||a.midi-b.midi);N=notes.length;
   songEnd=N?Math.max(...notes.map(n=>n.start+n.dur)):0;
   let mn=Math.min(60,...notes.map(n=>n.midi))-1,mx=Math.max(64,...notes.map(n=>n.midi))+1;
   while(((mn%12)+12)%12!==0)mn--;while(mx%12!==11)mx++;if(mx-mn<23)mx=mn+23;lo=Math.max(21,mn);hi=Math.min(108,mx);
@@ -1032,7 +1034,7 @@ function initAudio(){ctx=new (window.AudioContext||window.webkitAudioContext)();
 function toOut(node,send){node.connect(master);if(revIn&&send){const sg=ctx.createGain();sg.gain.value=send;node.connect(sg);sg.connect(revIn)}}
 function ac(){if(!ctx){initAudio()}loadPiano();if(ctx.state==='suspended')ctx.resume();return ctx}
 const PIANO={buf:{},ready:false,loading:false};
-const PSRC=['https://gleitz.github.io/midi-js-soundfonts/MusyngKite/acoustic_grand_piano-mp3.js','https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/acoustic_grand_piano-mp3.js','https://cdn.jsdelivr.net/gh/gleitz/midi-js-soundfonts@gh-pages/FluidR3_GM/acoustic_grand_piano-mp3.js','https://cdn.jsdelivr.net/gh/gleitz/midi-js-soundfonts@gh-pages/MusyngKite/acoustic_grand_piano-mp3.js'];
+const PSRC=['https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/acoustic_grand_piano-mp3.js','https://cdn.jsdelivr.net/gh/gleitz/midi-js-soundfonts@gh-pages/FluidR3_GM/acoustic_grand_piano-mp3.js','https://cdn.jsdelivr.net/gh/gleitz/midi-js-soundfonts@gh-pages/MusyngKite/acoustic_grand_piano-mp3.js'];
 function sndStat(t,c){const e=document.getElementById('sndst');if(e){e.textContent=t;e.style.color=c||''}}
 function loadScript(u){return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=u;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);setTimeout(()=>rej('timeout'),20000)})}
 async function loadPiano(force){if(PIANO.ready||(PIANO.loading&&!force)||(PIANO.failed&&!force))return;PIANO.failed=false;PIANO.loading=true;sndStat('鋼琴音色下載中…','#ffd23f');
@@ -1045,7 +1047,7 @@ async function loadPiano(force){if(PIANO.ready||(PIANO.loading&&!force)||(PIANO.
       if(Object.keys(PIANO.buf).length>40){PIANO.ready=true;sndStat('鋼琴 ✓','#2fe6a8');msg('鋼琴音色載入完成 🎹');return}}catch(e){}}
   PIANO.loading=false;PIANO.failed=true;sndStat('下載失敗，用合成音（請確認網路後按「重新載入」）','#ff8a9a')}
 function voice(m,vel=.8){const c0=ac();
-  if(PIANO.ready&&PIANO.buf[m]){const t=c0.currentTime,src=c0.createBufferSource(),gg=c0.createGain();src.buffer=PIANO.buf[m];src.connect(gg);toOut(gg,.16);gg.gain.setValueAtTime(.9*vel,t);src.start(t);const v={g:gg,o1:src,o2:null};voices.add(v);return v}
+  if(PIANO.ready&&PIANO.buf[m]){const t=c0.currentTime,src=c0.createBufferSource(),gg=c0.createGain();src.buffer=PIANO.buf[m];src.connect(gg);toOut(gg,0);gg.gain.setValueAtTime(.9*vel,t);src.start(t);const v={g:gg,o1:src,o2:null};voices.add(v);return v}
   const c=c0,t=c.currentTime,f=440*2**((m-69)/12),g=c.createGain(),o1=c.createOscillator(),o2=c.createOscillator(),g2=c.createGain();
   o1.type='triangle';o1.frequency.value=f;o2.type='sine';o2.frequency.value=f*2;g2.gain.value=.25;o1.connect(g);o2.connect(g2);g2.connect(g);g.connect(master);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3*vel,t+.008);g.gain.setTargetAtTime(.07*vel,t+.01,.5);o1.start(t);o2.start(t);const v={g,o1,o2};voices.add(v);return v}
@@ -1064,7 +1066,7 @@ async function loadGuide(name){if(name==='synth')return;if(GUIDE.name===name&&(G
       if(GUIDE.name!==name)return;if(Object.keys(buf).length>15){GUIDE.buf=buf;GUIDE.ready=true;GUIDE.loading=false;msg('導唱音色載入完成 🎤');return}}catch(e){}}
   GUIDE.loading=false;msg('導唱音色下載失敗，先用合成音')}
 function sing(m,sec){m+=GOFF[DB.settings.gins||'violin']||0;const c=ac(),t=c.currentTime,d=Math.max(.2,Math.min(sec,5)),vol=DB.settings.guideVol??1;
-  if(GUIDE.ready&&GUIDE.buf[m]&&(DB.settings.gins||'violin')!=='synth'){const src=c.createBufferSource(),gg=c.createGain();src.buffer=GUIDE.buf[m];src.connect(gg);toOut(gg,.32);
+  if(GUIDE.ready&&GUIDE.buf[m]&&(DB.settings.gins||'violin')!=='synth'){const src=c.createBufferSource(),gg=c.createGain();src.buffer=GUIDE.buf[m];src.connect(gg);toOut(gg,.18);
     gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(1.1*vol,t+.04);gg.gain.setValueAtTime(1.1*vol,t+d);gg.gain.exponentialRampToValueAtTime(.001,t+d+.22);src.start(t);src.stop(t+d+.3);return}
   const f=440*2**((m-69)/12),o1=c.createOscillator(),o2=c.createOscillator(),lfo=c.createOscillator(),lg=c.createGain(),lp=c.createBiquadFilter(),env=c.createGain();
   o1.type='sine';o2.type='triangle';o1.frequency.value=f;o2.frequency.value=f*2.001;const g2=c.createGain();g2.gain.value=.18;
@@ -1262,7 +1264,8 @@ function drawRest(u,x,st,gap){g.save();g.strokeStyle='#2a1e36';g.fillStyle='#2a1
   else{g.beginPath();g.arc(x-gap*.3,st+gap*1.6,gap*.28,0,7);g.fill();g.lineWidth=gap*.2;g.beginPath();g.moveTo(x-gap*.3,st+gap*1.75);g.quadraticCurveTo(x+gap*.2,st+gap*1.8,x+gap*.45,st+gap*1.35);g.lineTo(x-gap*.05,st+gap*3);g.stroke()}
   g.restore()}
 function drawHead(n,x,st,hd,gap,ks,o){o=o||{};
-  const sp=spellK(n.midi),d=sp.d,y=hd==='R'?st+(38-d)*gap/2:st+(26-d)*gap/2,rx=gap*.62,ry=gap*.46,pr=practiced(n);
+  const sp=spellK(n.midi+(n.vo||0)),d=sp.d,y=hd==='R'?st+(38-d)*gap/2:st+(26-d)*gap/2,rx=gap*.62,ry=gap*.46,pr=practiced(n);
+  if(n.vo){g.save();g.fillStyle=PRINTING?'#111':'#7a5d9c';g.font='italic 800 '+Math.round(gap*.8)+'px serif';g.textAlign='center';g.textBaseline='middle';g.fillText('8',x+gap*1.1,n.vo>0?y+gap*.9:y-gap*.9);g.restore()}
   const col=PRINTING?'#111':n.state===1?'#19a97c':n.state===2?'#b3a6c2':(waiting&&group.includes(n)&&n.state===0)?(TP.wn):pr||mode==='demo'?'#2a1e36':'#9a8aab';
   g.strokeStyle=col;g.fillStyle=col;g.lineWidth=1.3;
   const lo2=hd==='R'?30:18,hi2=hd==='R'?38:26,ly=k=>hd==='R'?st+(38-k)*gap/2:st+(26-k)*gap/2;
@@ -1282,9 +1285,9 @@ function drawChords(hn,X,st,hd,gap,ks){
   const yOf=m=>hd==='R'?st+(38-spellK(m).d)*gap/2:st+(26-spellK(m).d)*gap/2,mid=hd==='R'?34:22,rx=gap*.62;
   for(const k in by){const grp=by[k].sort((a,b)=>a.midi-b.midi),x=X(grp[0].start);
     if(grp.length===1){drawHead(grp[0],x,st,hd,gap,ks);continue}
-    let prevD=-99,sh=false;const ds=grp.map(n=>spellK(n.midi).d);
+    let prevD=-99,sh=false;const ds=grp.map(n=>spellK(n.midi+(n.vo||0)).d);
     grp.forEach((n,i)=>{const d=ds[i];sh=(d-prevD===1&&!sh);prevD=d;drawHead(n,x+(sh?rx*1.9:0),st,hd,gap,ks,{noStem:true,noLabel:true})});
-    const bt=Math.min(...grp.map(n=>n.beats||0)),avg=ds.reduce((a,b)=>a+b,0)/ds.length,up=avg<mid,yLo=yOf(grp[0].midi),yHi=yOf(grp[grp.length-1].midi);
+    const bt=Math.min(...grp.map(n=>n.beats||0)),avg=ds.reduce((a,b)=>a+b,0)/ds.length,up=avg<mid,yLo=yOf(grp[0].midi+(grp[0].vo||0)),yHi=yOf(grp[grp.length-1].midi+(grp[grp.length-1].vo||0));
     const col=PRINTING?'#111':'#2a1e36';g.strokeStyle=col;g.lineWidth=1.4;
     if(!bt||bt<3.9){const sx=up?x+rx-.8:x-rx+.8,y1=up?yLo:yHi,ey=up?yHi-gap*3.4:yLo+gap*3.4;g.beginPath();g.moveTo(sx,y1);g.lineTo(sx,ey);g.stroke();
       const fl=bt&&bt<=.3?2:bt&&bt<=.6?1:0;for(let i=0;i<fl;i++){const fy=ey+(up?1:-1)*i*gap*.8;g.beginPath();g.moveTo(sx,fy);g.quadraticCurveTo(sx+gap*.9,fy+(up?1:-1)*gap*.9,sx+gap*.6,fy+(up?1:-1)*gap*2);g.stroke()}}
@@ -1466,7 +1469,7 @@ function ui(){if(document.body.dataset.view!=='practice')return;
   if(!dragging)$('prog').value=songEnd?Math.max(0,time)/songEnd*1000:0;
   $('tm').textContent=fmt(time)+' / '+fmt(songEnd);$('sh').textContent=stats.hit;$('sw').textContent=stats.wrong;$('sm').textContent=stats.miss;
   const t=stats.hit+stats.wrong+stats.miss;$('sa').textContent=t?Math.round(stats.hit/t*100)+'%':'–'}
-function syncCtl(){for(const [id,v] of [['mode',mode],['hand',hand]])for(const b of $(id).children)b.classList.toggle('on',b.dataset.v===v);
+function syncCtl(){simpBtn();for(const [id,v] of [['mode',mode],['hand',hand]])for(const b of $(id).children)b.classList.toggle('on',b.dataset.v===v);
   $('speed').value=Math.round(speed*100);$('spv').textContent=Math.round(speed*100)+'%';$('spv2').textContent=Math.round(speed*100)+'%';$('labels').value=labels;$('sheetsel').value=sheet;$('kbsel').value=DB.settings.kb||'auto';$('mout').checked=useOut}
 const freeSave=()=>{if(ctxL&&ctxL.kind==='free'){DB.settings.free={mode,hand,speed};save()}};
 $('mode').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;mode=v;syncCtl();freeSave();resetStats();seek(Math.max(0,time),0)});
@@ -1475,6 +1478,8 @@ $('speed').addEventListener('input',e=>{speed=e.target.value/100;$('spv').textCo
 function nudge(d){const v=Math.max(30,Math.min(150,Math.round(speed*100)+d));speed=v/100;syncCtl();freeSave();const b=$('spv2');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}
 $('spdn').addEventListener('click',()=>nudge(-10));$('spup').addEventListener('click',()=>nudge(10));
 $('trdn').addEventListener('click',()=>setTR(TR-1));
+function simpBtn(){const on=!!(ctxL&&DB.settings.simp&&DB.settings.simp[ctxL.key]);$('simp').textContent='簡化譜：'+(on?'開':'關');$('simp').classList.toggle('on',on)}
+$('simp').addEventListener('click',()=>{if(!ctxL)return;DB.settings.simp=DB.settings.simp||{};if(DB.settings.simp[ctxL.key])delete DB.settings.simp[ctxL.key];else DB.settings.simp[ctxL.key]=1;save();simpBtn();const keep=time;loadNotes(ORIG,META,true);resetStats();seek(Math.max(0,keep),0);msg(DB.settings.simp[ctxL.key]?'簡化譜：右手只留旋律，左手只留一個低音':'回到完整編曲')});
 function cposBtn(){$('cpos').textContent='中央Do 位置：'+(DB.settings.cpos!==false?'開':'關');$('cpos').classList.toggle('on',DB.settings.cpos!==false)}
 $('cpos').addEventListener('click',()=>{DB.settings.cpos=DB.settings.cpos===false;if(DB.settings.tr&&ctxL)delete DB.settings.tr[ctxL.key];save();cposBtn();const keep=time;loadNotes(ORIG,META);resetStats();seek(Math.max(0,keep),0);msg(DB.settings.cpos!==false?'已照課本：C 大調，右手在中央 Do、左手在低音 Do':'已回到原本的調和音域')});cposBtn();$('trup').addEventListener('click',()=>setTR(TR+1));
 $('trc').addEventListener('click',()=>{const k=detectKey(ORIG);let sft=(12-k)%12;if(sft>6)sft-=12;setTR(sft);msg((KEYMIN?'已移到 A 小調（調號跟 C 大調一樣，沒有升降）':'已移到 C 大調')+'（'+(sft>0?'升 ':'降 ')+Math.abs(sft)+' 個半音）')});
