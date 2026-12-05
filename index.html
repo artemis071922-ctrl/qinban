@@ -414,7 +414,7 @@ body.th-dark .bars{background:#0d0a07;border-color:#3a2a1c}body.th-dark .bars i{
   <div id="sky" aria-hidden="true"></div>
   <div class="moon" aria-hidden="true"></div><svg class="bigcircle" aria-hidden="true"><use href="#halo"/></svg><div class="bats" aria-hidden="true"><svg style="top:8%;animation-duration:38s;animation-delay:-0s" viewBox="0 0 40 20"><use href="#batsil"/></svg><svg style="top:14%;animation-duration:46s;animation-delay:-12s" viewBox="0 0 40 20"><use href="#batsil"/></svg><svg style="top:22%;animation-duration:52s;animation-delay:-25s" viewBox="0 0 40 20"><use href="#batsil"/></svg><svg style="top:6%;animation-duration:60s;animation-delay:-33s" viewBox="0 0 40 20"><use href="#batsil"/></svg><svg style="top:30%;animation-duration:44s;animation-delay:-8s" viewBox="0 0 40 20"><use href="#batsil"/></svg><svg style="top:18%;animation-duration:70s;animation-delay:-40s" viewBox="0 0 40 20"><use href="#batsil"/></svg></div>
   <div class="top">
-    <div class="logo"><svg width="46" height="42" class="bob"><use href="#bat"/></svg><div>琴伴<small>和音音一起練琴 · 版本 34</small></div></div>
+    <div class="logo"><svg width="46" height="42" class="bob"><use href="#bat"/></svg><div>琴伴<small>和音音一起練琴 · 版本 35</small></div></div>
     <div class="prof" id="profs"></div>
     <button id="connect1">連接電子琴</button>
   </div>
@@ -1226,9 +1226,9 @@ const isFlatKey=()=>KSG[KEYK][1]==='b';
 function spellK(m){const pc=((m%12)+12)%12,fl=isFlatKey(),L=fl?[0,1,1,2,2,3,4,4,5,5,6,6]:[0,0,1,1,2,3,3,4,4,5,5,6],A=fl?[0,-1,0,-1,0,0,-1,0,-1,0,-1,0]:[0,1,0,1,0,0,1,0,1,0,1,0];return {d:(Math.floor(m/12)-1)*7+L[pc],L:L[pc],a:A[pc]}}
 function keyAccOf(L){const [n,t]=KSG[KEYK];if(!n)return 0;return t==='#'?([3,0,4,1,5,2,6].slice(0,n).includes(L)?1:0):([6,2,5,1,4,0,3].slice(0,n).includes(L)?-1:0)}
 const OGo=m=>Math.max(-4,Math.min(4,Math.floor(m/12)-5)),OGc=m=>({'-4':'#757575','-3':'#6d4c41','-2':'#7b1fa2','-1':'#1565c0','0':'#2e7d32','1':'#e65100','2':'#c2185b','3':'#00838f','4':'#757575'})[OGo(m)],OGn=m=>({'-4':'最低音','-3':'三倍低音','-2':'倍低音','-1':'低音','0':'中音','1':'高音','2':'倍高音','3':'三倍高音','4':'最高音'})[OGo(m)];
-let LB=[];
-function sLbl(m,x,y,hd){const fm=g.font.match(/(\d+(?:\.\d+)?)px/),fs=fm?+fm[1]:12,w=g.measureText(label(m)).width+fs*.35,h=fs*1.15,dir=hd==='R'?-1:1;
-  let yy=y;for(let k=0;k<6;k++){const hit=LB.some(b=>Math.abs(b.x-x)<(b.w+w)/2&&Math.abs(b.y-yy)<(b.h+h)/2);if(!hit)break;yy+=dir*h}
+let LB=[],SL=null;
+function sLbl(m,x,y,hd){const fm=g.font.match(/(\d+(?:\.\d+)?)px/),fs=fm?+fm[1]:12,w=g.measureText(label(m)).width+fs*.35,h=fs*1.25,dir=hd==='R'?-1:1;
+  if(SL&&SL[hd]!=null)y=SL[hd];let yy=y;for(let k=0;k<6;k++){const hit=LB.some(b=>Math.abs(b.x-x)<(b.w+w)/2&&Math.abs(b.y-yy)<(b.h+h)/2);if(!hit)break;yy+=dir*h}
   LB.push({x,y:yy,w,h});labTxt(g,m,x,yy)}
 function labTxt(g,m,x,y){g.save();if(labels==='sol'&&g.fillStyle!=='#ffffff')g.fillStyle=OGc(m);g.fillText(label(m),x,y);if(labels!=='sol'){g.restore();return}const o=Math.max(-3,Math.min(3,OGo(m)));if(!o){g.restore();return}
   const fm=g.font.match(/(\d+(?:\.\d+)?)px/),fs=fm?+fm[1]:12,bl=g.textBaseline,cy=bl==='bottom'||bl==='alphabetic'?y-fs*.42:bl==='top'?y+fs*.5:y;
@@ -1346,6 +1346,9 @@ function drawPage(y0,h,op){
       for(let i=0;i<KN;i++){const x=hx+gap*.5+i*gap;if(tT!=null)g.fillText(sym,x,tT+(38-tr[i])*gap/2-(kt==='b'?gap*.3:0));if(bT!=null)g.fillText(sym,x,bT+(26-ba[i])*gap/2-(kt==='b'?gap*.3:0))}hx+=KN*gap+gap*.6}
     if(showTS){const ab=M.bpb===1.5?[3,8]:[M.bpb,4];g.font='900 '+Math.round(gap*2.3)+'px "Noto Sans TC",sans-serif';for(const st of [tT,bT]){if(st==null)continue;g.fillText(String(ab[0]),hx+gap,st+gap);g.fillText(String(ab[1]),hx+gap,st+3*gap)}}
     g.fillStyle='#9a88b0';g.font='700 '+Math.max(10,Math.round(gap*1.1))+'px sans-serif';g.textAlign='left';g.textBaseline='bottom';g.fillText(String(mi0+1),xs+2,sTop-gap*2.6);if(r===0)LB=[];
+    {const e=ms[Math.min(ms.length,mi0+mpr)-1][1],sN=notes.filter(n=>n.start>=ms[mi0][0]-.001&&n.start<e-.001),dd=n=>spellK(n.midi+(n.vo||0)).d;SL={};
+      if(tT!=null){const R=sN.filter(n=>bT==null||bT===tT||n.hand!=='L');const dm=R.length?Math.max(...R.map(dd)):34;SL.R=Math.min(tT-gap*1.9,tT+(38-dm)*gap/2-gap*2.2)}
+      if(bT!=null&&bT!==tT){const L=sN.filter(n=>n.hand==='L');const dm=L.length?Math.min(...L.map(dd)):22;SL.L=Math.max(bT+gap*5.9,bT+(26-dm)*gap/2+gap*2.2)}}
     for(let k=0;k<mpr;k++){const mi=mi0+k;if(mi>=ms.length)break;const s0=ms[mi][0],e0=ms[mi][1],x0=xs+hw+k*mw,x1=x0+mw,pad=gap*1.6,X=tt=>x0+pad+(tt-s0)/(e0-s0)*(mw-pad*2);
       {const mk=MARKS[mi+1];if(mk){g.save();const fs=Math.max(11,Math.round(gap*1.15));g.font='900 '+fs+'px "Noto Sans TC",sans-serif';const tw=Math.min(g.measureText(mk.t).width+fs,mw*mpr-(x0-xs-hw)-4),bx=k===0?xs+2:x0,by0=sTop-gap*((labels!=='none'?3.6:3)+MKU)-gap*.6,ov=b=>LB.filter(q=>Math.abs(q.x-(bx+tw/2))<(q.w+tw)/2&&Math.abs(q.y-(b+fs*.8))<(q.h+fs*1.6)/2).length;let by=by0,best=ov(by0);for(const dy of [-.8,.8,-1.6,1.6,2.4]){if(!best)break;const c=ov(by0+dy*fs);if(c<best){best=c;by=by0+dy*fs}}LB.push({x:bx+tw/2,y:by+fs*.8,w:tw,h:fs*1.6});
         g.fillStyle=mk.c;rr(bx,by,tw,fs*1.6,fs*.5);g.fill();g.fillStyle='#fff';g.textAlign='left';g.textBaseline='middle';g.fillText(mk.t,bx+fs*.5,by+fs*.8,tw-fs);g.strokeStyle=mk.c;g.lineWidth=2.5;g.setLineDash([5,4]);g.beginPath();g.moveTo(k===0?x0-hw+hw:x0,by+fs*1.6);g.lineTo(k===0?x0:x0,sTop);g.stroke();g.restore()}}
@@ -1369,7 +1372,7 @@ function drawPage(y0,h,op){
   }
   const pages=Math.ceil(ms.length/per);if(op)return pages;if(pages>1){g.fillStyle='#9a88b0';g.font='700 13px sans-serif';g.textAlign='right';g.textBaseline='bottom';g.fillText('第 '+(Math.floor(ci/per)+1)+' / '+pages+' 頁',W-14,y0+h-6)}
 }
-function drawSheet(y0,h){
+function drawSheet(y0,h){SL=null;LB=[];
   const gap=Math.max(6,Math.min(15,h/18)),tT=y0+(h-16*gap)/2+2*gap,bT=tT+8*gap,px=sheet==='sheet'?190:150,X0=Math.max(70,W*.16),now=performance.now();
   g.fillStyle='#f7f0fc';g.fillRect(0,y0,W,h);
   g.strokeStyle='#3b2c4d';g.lineWidth=1.2;
